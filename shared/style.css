@@ -2,16 +2,19 @@
    Every page links this file first. Widgets keep only layout-specific rules
    in their own <style> block and take colors, type and controls from here.
 
-   Identity: tools are presented as conversions between structure files.
-   Cool paper white, ink, and a single deep "ribbon teal" accent. Titles in a
-   journal-style serif; UI in the system sans; monospace only for literal
-   file formats, sequences and code. */
+   Identity: UT Austin burnt orange (#bf5700) and white, as on the lab's own
+   website. Charcoal text, limestone rules and gray-blue control borders from
+   the UT supportive palette (umac.utexas.edu/brand-center/colors). Burnt
+   orange is never tinted (UT rule): hover and selection fills use limestone.
+   In dark mode, link text switches to UT light orange (#f8971f) for contrast,
+   while filled elements stay burnt orange. Tools are presented as conversions
+   between structure files. */
 
 /* ---------- Tokens ---------- */
 :root {
   color-scheme: light dark;
 
-  --font-display: "Iowan Old Style", "Charter", "Bitstream Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-display: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -37,24 +40,25 @@
   --measure: 64ch;
 
   /* Light */
-  --bg: #f4f7f6;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eaf0ee;
-  --text: #15201e;
-  --muted: #566663;
-  --rule: #d2dcd9;
-  --rule-strong: #a9b8b4;
-  --accent: #0d6b5d;
-  --accent-strong: #094f45;
+  --surface-2: #f4f3ef;        /* limestone, light */
+  --text: #333f48;             /* UT charcoal */
+  --muted: #5f6b73;
+  --rule: #d6d2c4;             /* UT limestone */
+  --rule-strong: #8496a1;      /* UT gray-blue, darkened for 3:1 on white */
+  --accent: #bf5700;           /* UT burnt orange */
+  --accent-strong: #9e4800;
   --accent-ink: #ffffff;
-  --accent-tint: #e0efeb;
-  --danger: #b4231a;
-  --danger-tint: #fbecea;
-  --warning: #85570a;
-  --warning-tint: #fbf3e1;
-  --success: #17703f;
-  --success-tint: #e7f4ec;
-  --focus: #0d6b5d;
+  --accent-tint: #f4f3ef;
+  --link: #bf5700;
+  --danger: #a3261b;
+  --danger-tint: #f9ecea;
+  --warning: #8a5300;
+  --warning-tint: #fef4e6;
+  --success: #3f7a2f;          /* UT green, darkened for text */
+  --success-tint: #eef5e9;
+  --focus: #005f86;            /* UT blue */
   /* Figures (exported maps, plots) always sit on white paper */
   --paper: #ffffff;
   --paper-ink: #20252d;
@@ -62,24 +66,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1514;
-    --surface: #161e1d;
-    --surface-2: #1e2826;
-    --text: #e2eae8;
-    --muted: #95a6a2;
-    --rule: #2b3735;
-    --rule-strong: #42524f;
-    --accent: #5ec2ae;
-    --accent-strong: #82d4c3;
-    --accent-ink: #08201b;
-    --accent-tint: #183430;
-    --danger: #f08a80;
-    --danger-tint: #3a1d1b;
-    --warning: #e3b45a;
-    --warning-tint: #362b14;
-    --success: #6fcf97;
-    --success-tint: #17301f;
-    --focus: #82d4c3;
+    --bg: #1d242a;
+    --surface: #242d34;
+    --surface-2: #2c363e;
+    --text: #eef0f1;
+    --muted: #9cadb7;          /* UT gray-blue */
+    --rule: #3a4650;
+    --rule-strong: #6b7c87;
+    --accent: #bf5700;
+    --accent-strong: #a34a00;
+    --accent-ink: #ffffff;
+    --accent-tint: #333f48;    /* UT charcoal */
+    --link: #f8971f;           /* UT light orange */
+    --danger: #f19a8f;
+    --danger-tint: #3b2320;
+    --warning: #f8971f;
+    --warning-tint: #3a2c19;
+    --success: #a6cd57;        /* UT light green */
+    --success-tint: #26321d;
+    --focus: #00a9b7;          /* UT teal */
   }
 }
 
@@ -95,11 +100,11 @@ html {
 body { margin: 0; }
 
 h1, h2, h3, h4 { line-height: 1.2; margin: 0; font-weight: 600; }
-h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
+h1, h2 { font-family: var(--font-display); letter-spacing: -0.005em; }
 
 p { margin: 0; }
-a { color: var(--accent); text-underline-offset: 0.18em; }
-a:hover { color: var(--accent-strong); }
+a { color: var(--link); text-underline-offset: 0.18em; }
+a:hover { color: var(--text); }
 
 code, kbd, pre, samp { font-family: var(--font-mono); font-size: 0.92em; }
 
@@ -110,30 +115,31 @@ code, kbd, pre, samp { font-family: var(--font-mono); font-size: 0.92em; }
 
 ::selection { background: var(--accent-tint); }
 
-/* ---------- Site bar (top of every page) ---------- */
-.site-bar {
-  border-bottom: 1px solid var(--rule);
-}
+/* ---------- Site bar: the burnt orange band at the top of every page ---------- */
+.site-bar { background: var(--accent); color: #ffffff; }
 .site-bar-inner {
   max-width: var(--max-width);
   margin: 0 auto;
   padding: var(--space-3) var(--space-4);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-4);
 }
 .site-name {
   font-family: var(--font-display);
   font-size: var(--step-1);
   font-weight: 600;
-  color: var(--text);
+  color: #ffffff;
   text-decoration: none;
+  white-space: nowrap;
 }
-.site-name:hover { color: var(--accent); }
-.site-name { white-space: nowrap; }
-.site-bar-note { color: var(--muted); font-size: var(--step--1); text-align: right; }
-@media (max-width: 560px) { .site-bar-note { display: none; } }
+.site-bar a { color: #ffffff; }
+.site-bar a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 0.2em; }
+.site-bar :focus-visible { outline-color: #ffffff; }
+.site-bar-note { font-size: var(--step--1); text-align: right; }
+@media (max-width: 560px) { span.site-bar-note { display: none; } }
+.site-bar.home-bar .site-bar-inner { max-width: 1000px; }
 
 /* ---------- Tool page frame ---------- */
 .tool {
@@ -283,24 +289,31 @@ details > summary { cursor: pointer; font-weight: 600; }
 .home {
   max-width: 1000px;
   margin: 0 auto;
-  padding: var(--space-7) var(--space-4) var(--space-6);
+  padding: var(--space-6) var(--space-4);
 }
-.home-head { margin-bottom: var(--space-6); }
+.home-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 320px);
+  gap: var(--space-5);
+  align-items: center;
+  margin-bottom: var(--space-6);
+}
 .home-head h1 {
   font-size: var(--step-4);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.02em;
   margin-bottom: var(--space-4);
 }
 .home-head p {
-  max-width: 52ch;
+  max-width: 50ch;
   font-size: var(--step-1);
   color: var(--muted);
   line-height: 1.6;
 }
+.home-logo { display: block; width: 100%; height: auto; }
 
 /* Tool index: a table of conversions, not a grid of cards. */
-.index { border-top: 2px solid var(--text); }
+.index { border-top: 3px solid var(--accent); }
 .index-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 11rem 11rem;
@@ -316,14 +329,14 @@ details > summary { cursor: pointer; font-weight: 600; }
   color: var(--muted);
 }
 a.index-row { color: inherit; text-decoration: none; }
-a.index-row:hover { background: var(--surface); }
+a.index-row:hover { background: var(--surface-2); }
 a.index-row:focus-visible { outline-offset: -2px; }
 .index-name {
   display: block;
   font-family: var(--font-display);
   font-size: var(--step-2);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--link);
   margin-bottom: var(--space-1);
 }
 a.index-row:hover .index-name { text-decoration: underline; text-underline-offset: 0.18em; }
@@ -343,7 +356,9 @@ a.index-row:hover .index-name { text-decoration: underline; text-underline-offse
 }
 
 @media (max-width: 720px) {
-  .home { padding-top: var(--space-6); }
+  .home { padding-top: var(--space-5); }
+  .home-head { grid-template-columns: 1fr; gap: var(--space-4); }
+  .home-logo { width: min(180px, 50%); grid-row: 1; }
   .index-cols { display: none; }
   .index-row {
     grid-template-columns: auto 1fr;

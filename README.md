@@ -21,6 +21,7 @@ Small, self-contained HTML tools used in the McLellan lab, served at <https://mc
 1. Make a folder with a lowercase, hyphenated name, e.g. `dilution-helper/`, and put the page in `dilution-helper/index.html`.
 2. In the `<head>`, link the shared styles before the widget's own `<style>`:
    ```html
+   <link rel="icon" type="image/png" href="../shared/favicon.png">
    <link rel="stylesheet" href="../shared/style.css">
    ```
 3. Right after `<body>`, add the site bar and wrap the page in the tool frame:
@@ -31,7 +32,7 @@ Small, self-contained HTML tools used in the McLellan lab, served at <https://mc
      <section class="panel">…</section>
    </main>
    ```
-4. Use the shared classes and color variables (`--accent`, `--muted`, `--rule`, …) from `shared/style.css` rather than new hard-coded colors, so the tool works in light and dark mode. Buttons, inputs, tables and `.status` messages are already styled.
+4. Use the shared classes and color variables (`--accent`, `--link`, `--muted`, `--rule`, …) from `shared/style.css` rather than new hard-coded colors, so the tool works in light and dark mode. The palette follows the [UT Austin brand colors](https://umac.utexas.edu/brand-center/colors/): burnt orange `#bf5700` is the accent, and it is never lightened into tints. Buttons, inputs, tables and `.status` messages are already styled.
 5. Add a row for it in the root `index.html` (copy an existing `<a class="index-row">` and fill in its input and output formats).
 6. Test locally (below), then commit and push to `main`.
 

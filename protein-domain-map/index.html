@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protein Domain Map Generator</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --panel: #ffffff;
+    --border: #d9dee7;
+    --text: #20252d;
+    --muted: #697386;
+    --accent: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 22px;
+  }
+  h1 { margin: 0 0 4px; font-size: 25px; }
+  .subtitle { color: var(--muted); margin-bottom: 20px; }
+  .grid {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.04);
+  }
+  .panel h2 {
+    font-size: 16px;
+    margin: 0 0 13px;
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 10px 0 5px;
+    color: #3d4653;
+  }
+  input, select, button {
+    font: inherit;
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 8px 9px;
+    border: 1px solid #cbd2dc;
+    border-radius: 7px;
+    background: white;
+  }
+  input[type="color"] {
+    width: 48px;
+    height: 34px;
+    padding: 2px;
+    border: 1px solid #cbd2dc;
+    border-radius: 7px;
+    background: white;
+  }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  button {
+    border: 1px solid #cbd2dc;
+    background: white;
+    color: #20252d;
+    padding: 8px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:hover { background: #f1f4f8; }
+  button.primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  button.danger {
+    color: #b42318;
+    border-color: #f0b7b2;
+  }
+  .domain-list { margin-top: 12px; }
+  .domain-card {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    margin-bottom: 9px;
+    background: #fbfcfe;
+  }
+  .domain-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .domain-head strong { font-size: 13px; }
+  .mini-delete {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .domain-card .row { margin-top: 6px; }
+  .domain-card label { margin-top: 6px; }
+  .canvas-panel {
+    min-width: 0;
+    position: sticky;
+    top: 18px;
+    align-self: start;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .toolbar .spacer { flex: 1; }
+  .map-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    padding: 18px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+    background: white;
+  }
+  .domain-label:hover { text-decoration: underline; }
+  .hint {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.45;
+    margin-top: 12px;
+  }
+  .checkbox-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 11px;
+    font-size: 12px;
+  }
+  .checkbox-row input { width: auto; }
+  .stats {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 0;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .canvas-panel {
+      position: static;
+    }
+  }
+</style>
+</head>
+<body>
+<nav class="site-nav"><a href="../">&larr; McLellan Lab widgets</a></nav>
+
+<div class="app">
+  <h1>Protein Domain Map Generator</h1>
+  <div class="subtitle">Create proportional, publication-ready protein/domain maps using amino-acid coordinates.</div>
+
+  <div class="grid">
+    <aside>
+      <div class="panel">
+        <h2>Protein</h2>
+
+        <label for="proteinName">Protein name</label>
+        <input id="proteinName" type="text" value="">
+
+        <label for="proteinLength">Protein length (aa)</label>
+        <input id="proteinLength" type="number" min="1" value="">
+
+        <label for="tickInterval">Residue tick interval</label>
+        <select id="tickInterval">
+          <option value="10">10 aa</option>
+          <option value="25">25 aa</option>
+          <option value="50" selected>50 aa</option>
+          <option value="100">100 aa</option>
+          <option value="custom">Custom</option>
+        </select>
+
+        <div id="customTickWrap" style="display:none;">
+          <label for="customTick">Custom interval</label>
+          <input id="customTick" type="number" min="1" value="50">
+        </div>
+
+        <label for="barWidth">Protein box width (px)</label>
+        <input id="barWidth" type="number" min="200" max="3000" value="900">
+
+        <label for="barHeight">Protein box height (px)</label>
+        <input id="barHeight" type="number" min="10" max="300" value="34">
+
+        <div class="checkbox-row">
+          <input id="showTicks" type="checkbox" checked>
+          <span>Show residue ticks</span>
+        </div>
+
+        <div class="checkbox-row">
+          <input id="showNumbers" type="checkbox" checked>
+          <span>Show residue numbers</span>
+        </div>
+
+        <div class="checkbox-row">
+          <input id="showProteinName" type="checkbox" checked>
+          <span>Show protein name</span>
+        </div>
+
+        <div class="checkbox-row">
+          <input id="showLegend" type="checkbox" checked>
+          <span>Show region legend</span>
+        </div>
+
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="panel" style="margin-top:18px;">
+        <h2>Domains / regions</h2>
+        <button class="primary" id="addDomain">+ Add domain</button>
+        <div class="domain-list" id="domainList"></div>
+        <div class="hint">
+          Start and end coordinates are amino-acid numbers. Their positions and widths are calculated from the protein length, so the map stays proportional when the length changes.
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:18px;">
+        <h2>Specific amino acid markers</h2>
+        <div class="checkbox-row" style="margin-top:0; margin-bottom:8px;">
+          <input id="showMarkers" type="checkbox" checked>
+          <span>Show amino acid markers</span>
+        </div>
+        <div class="checkbox-row" style="margin-top:0; margin-bottom:10px;">
+          <input id="showMarkerNumbers" type="checkbox" checked>
+          <span>Show residue number under marker label</span>
+        </div>
+        <label for="markerStyle" style="margin-top:4px;">Marker style</label>
+        <select id="markerStyle" style="margin-bottom:10px;">
+          <option value="arrow" selected>Arrow</option>
+          <option value="line">Line only</option>
+        </select>
+        <label for="markerWidth">Line / arrow width (px)</label>
+        <input id="markerWidth" type="number" min="0.5" max="12" step="0.5" value="2" style="margin-bottom:10px;">
+        <label for="markerHeight">Line / arrow height (px)</label>
+        <input id="markerHeight" type="number" min="5" max="150" step="1" value="28" style="margin-bottom:10px;">
+        <label for="markerTextGap">Distance between text and line (px)</label>
+        <input id="markerTextGap" type="number" min="0" max="100" step="1" value="8" style="margin-bottom:10px;">
+        <button class="primary" id="addMarker">+ Add amino acid marker</button>
+        <div class="domain-list" id="markerList"></div>
+        <div class="hint">
+          Add a residue number and custom label. You can independently hide the automatic residue number and choose either an arrow marker or a simple vertical line.
+        </div>
+      </div>
+    </aside>
+
+    <main class="panel canvas-panel">
+      <div class="toolbar">
+        <button id="resetBtn">Reset example</button>
+        <button id="clearBtn">Clear domains</button>
+        <div class="spacer"></div>
+        <button id="svgBtn" class="primary">Export SVG</button>
+        <button id="pngBtn">Export PNG</button>
+      </div>
+
+      <div class="map-wrap">
+        <svg id="map" viewBox="0 0 1100 430" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const state = {
+  name: "",
+  length: 1,
+  barWidth: 900,
+  barHeight: 34,
+  tickInterval: 50,
+  showTicks: true,
+  showNumbers: true,
+  showProteinName: true,
+  showLegend: true,
+  showMarkers: true,
+  showMarkerNumbers: true,
+  markerStyle: "arrow",
+  markerWidth: 2,
+  markerHeight: 28,
+  markerTextGap: 8,
+  markers: [],
+  domains: []
+};
+
+let nextId = 1;
+let nextMarkerId = 1;
+
+const els = {
+  name: document.getElementById("proteinName"),
+  length: document.getElementById("proteinLength"),
+  tick: document.getElementById("tickInterval"),
+  customTick: document.getElementById("customTick"),
+  customWrap: document.getElementById("customTickWrap"),
+  width: document.getElementById("barWidth"),
+  height: document.getElementById("barHeight"),
+  showTicks: document.getElementById("showTicks"),
+  showNumbers: document.getElementById("showNumbers"),
+  showProteinName: document.getElementById("showProteinName"),
+  showLegend: document.getElementById("showLegend"),
+  showMarkers: document.getElementById("showMarkers"),
+  showMarkerNumbers: document.getElementById("showMarkerNumbers"),
+  markerStyle: document.getElementById("markerStyle"),
+  markerWidth: document.getElementById("markerWidth"),
+  markerHeight: document.getElementById("markerHeight"),
+  markerTextGap: document.getElementById("markerTextGap"),
+  list: document.getElementById("domainList"),
+  markerList: document.getElementById("markerList"),
+  svg: document.getElementById("map"),
+  stats: document.getElementById("stats")
+};
+
+function clamp(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function safeNumber(v, fallback=1) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function renderDomainEditor() {
+  els.list.innerHTML = "";
+  if (!state.domains.length) {
+    els.list.innerHTML = '<div class="empty">No domains. Click “+ Add domain”.</div>';
+    return;
+  }
+
+  state.domains.forEach((d, index) => {
+    const card = document.createElement("div");
+    card.className = "domain-card";
+    card.innerHTML = `
+      <div class="domain-head">
+        <strong>Domain ${index + 1}</strong>
+        <button class="danger mini-delete" data-delete="${d.id}">Delete</button>
+      </div>
+      <label>Label</label>
+      <input type="text" data-field="name" data-id="${d.id}" value="${escapeHtml(d.name)}">
+      <div class="row">
+        <div>
+          <label>Start</label>
+          <input type="number" min="1" max="${state.length}" data-field="start" data-id="${d.id}" value="${d.start}">
+        </div>
+        <div>
+          <label>End</label>
+          <input type="number" min="1" max="${state.length}" data-field="end" data-id="${d.id}" value="${d.end}">
+        </div>
+        <div style="flex:0 0 55px;">
+          <label>Color</label>
+          <input type="color" data-field="color" data-id="${d.id}" value="${d.color}">
+        </div>
+      </div>
+    `;
+    els.list.appendChild(card);
+  });
+}
+
+function renderMarkerEditor() {
+  els.markerList.innerHTML = "";
+  if (!state.markers.length) {
+    els.markerList.innerHTML = '<div class="empty">No amino acid markers. Click “+ Add amino acid marker”.</div>';
+    return;
+  }
+
+  state.markers.forEach((m, index) => {
+    const card = document.createElement("div");
+    card.className = "domain-card";
+    card.innerHTML = `
+      <div class="domain-head">
+        <strong>Marker ${index + 1}</strong>
+        <button class="danger mini-delete" data-marker-delete="${m.id}">Delete</button>
+      </div>
+      <label>Label</label>
+      <input type="text" data-marker-field="label" data-marker-id="${m.id}" value="${escapeHtml(m.label)}" placeholder="e.g. F136 or cleavage site">
+      <div class="row">
+        <div>
+          <label>Residue</label>
+          <input type="number" min="1" max="${state.length}" data-marker-field="position" data-marker-id="${m.id}" value="${m.position}">
+        </div>
+        <div style="flex:0 0 70px;">
+          <label>Color</label>
+          <input type="color" data-marker-field="color" data-marker-id="${m.id}" value="${m.color}">
+        </div>
+      </div>
+    `;
+    els.markerList.appendChild(card);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;");
+}
+
+function renderMap() {
+  const svg = els.svg;
+  const barW = state.barWidth;
+  const left = 70;
+  const right = 35;
+  const W = left + barW + right;
+  const markersVisible = state.showMarkers && state.markers.length > 0;
+  const top = markersVisible ? (state.showProteinName ? 132 : 92) : (state.showProteinName ? 82 : 55);
+  const h = state.barHeight;
+  const bottom = 95;
+  const neededH = top + h + bottom + (state.showLegend ? state.domains.length * 48 : 0);
+  svg.setAttribute("viewBox", `0 0 ${W} ${Math.max(300, neededH)}`);
+
+  const scale = barW / state.length;
+  const x = aa => left + (aa - 1) * scale;
+  const width = (start, end) => Math.max(1, (end - start + 1) * scale);
+
+  let out = "";
+
+  if (state.showProteinName) {
+    out += `<text x="${left}" y="34" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#20252d">${escapeXml(state.name)}</text>`;
+    out += `<text x="${left}" y="56" font-family="Arial, sans-serif" font-size="13" fill="#697386">${state.length} aa</text>`;
+  }
+
+  // Base protein bar
+  out += `<rect x="${left}" y="${top}" width="${barW}" height="${h}" rx="0" ry="0" fill="#e7ebf0" stroke="#606975" stroke-width="1.5"/>`;
+
+  // Domain overlays
+  state.domains.forEach((d) => {
+    const xx = x(d.start);
+    const ww = width(d.start, d.end);
+    out += `<rect x="${xx}" y="${top}" width="${ww}" height="${h}" rx="0" ry="0" fill="${d.color}" stroke="#333842" stroke-width="1"/>`;
+    // Put every domain label inside its box. For narrow boxes, shrink the font.
+    const label = String(d.name || "");
+    const maxChars = Math.max(2, Math.floor(ww / 7));
+    const fontSize = Math.max(7, Math.min(13, ww / Math.max(3, label.length * 0.62)));
+    const displayLabel = label.length > maxChars ? label.slice(0, Math.max(1, maxChars - 1)) + "…" : label;
+    out += `<text class="domain-label" data-domain-id="${d.id}" x="${xx + ww/2}" y="${top + h/2 + fontSize*0.35}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#20252d" style="cursor:text;user-select:none">${escapeXml(displayLabel)}</text>`;
+  });
+
+  // Specific amino acid markers
+  if (state.showMarkers) {
+    state.markers.forEach((m, i) => {
+      const xx = x(m.position);
+      const lineEndY = top;
+      const lineStartY = top - state.markerHeight;
+      const laneY = lineStartY - state.markerTextGap;
+      const label = String(m.label || `AA ${m.position}`);
+      const markerW = state.markerWidth;
+      out += `<line x1="${xx}" y1="${lineStartY}" x2="${xx}" y2="${lineEndY}" stroke="${m.color}" stroke-width="${markerW}"/>`;
+      if (state.markerStyle === "arrow") {
+        const arrowHalf = Math.max(3, markerW * 2.5);
+        const arrowHeight = Math.max(6, markerW * 4);
+        out += `<polygon points="${xx-arrowHalf},${top-arrowHeight} ${xx+arrowHalf},${top-arrowHeight} ${xx},${top}" fill="${m.color}"/>`;
+      }
+      out += `<text x="${xx}" y="${laneY}" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="${m.color}">${escapeXml(label)}</text>`;
+      if (state.showMarkerNumbers) {
+        out += `<text x="${xx}" y="${laneY + 14}" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#4d5663">${m.position}</text>`;
+      }
+    });
+  }
+
+  // Ticks and numbers
+  const interval = state.tickInterval;
+  if (state.showTicks || state.showNumbers) {
+    const tickY1 = top + h;
+    const tickY2 = top + h + 10;
+    for (let aa = 1; aa <= state.length; aa += interval) {
+      const xx = x(aa);
+      if (state.showTicks) {
+        out += `<line x1="${xx}" y1="${tickY1}" x2="${xx}" y2="${tickY2}" stroke="#555" stroke-width="1"/>`;
+      }
+      if (state.showNumbers) {
+        out += `<text x="${xx}" y="${tickY2 + 17}" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#4d5663">${aa}</text>`;
+      }
+    }
+    if (state.showNumbers && state.length % interval !== 0) {
+      const xx = x(state.length);
+      if (state.showTicks) {
+        out += `<line x1="${xx}" y1="${tickY1}" x2="${xx}" y2="${tickY2}" stroke="#555" stroke-width="1"/>`;
+      }
+      out += `<text x="${xx}" y="${tickY2 + 17}" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#4d5663">${state.length}</text>`;
+    }
+  }
+
+  // Domain legend beneath
+  let legendY = top + h + 70;
+  if (!state.showTicks && !state.showNumbers) legendY = top + h + 35;
+
+  if (state.showLegend && state.domains.length) {
+    out += `<text x="${left}" y="${legendY - 25}" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#3d4653">Regions</text>`;
+    state.domains.forEach((d, i) => {
+      const rowY = legendY + i * 42;
+      const xx = x(d.start);
+      const ww = width(d.start, d.end);
+      const center = xx + ww / 2;
+      out += `<line x1="${center}" y1="${top+h}" x2="${center}" y2="${rowY-10}" stroke="#a5acb5" stroke-width="1" stroke-dasharray="3 3"/>`;
+      out += `<rect x="${left}" y="${rowY-10}" width="18" height="18" rx="3" fill="${d.color}" stroke="#333842"/>`;
+      out += `<text x="${left+28}" y="${rowY+4}" font-family="Arial, sans-serif" font-size="13" fill="#20252d">${escapeXml(d.name)} (${d.start}–${d.end}; ${d.end-d.start+1} aa)</text>`;
+    });
+  }
+
+  svg.innerHTML = out;
+
+  const covered = state.domains.reduce((sum,d)=>sum + Math.max(0,d.end-d.start+1),0);
+  els.stats.textContent = `${state.length} aa • ${state.domains.length} region${state.domains.length===1?"":"s"} • ${state.markers.length} amino acid marker${state.markers.length===1?"":"s"} • ${covered} aa represented by region entries`;
+}
+
+function escapeXml(s) {
+  return String(s)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&apos;");
+}
+
+function syncControls() {
+  els.name.value = state.name;
+  els.length.value = state.length;
+  els.width.value = state.barWidth;
+  els.height.value = state.barHeight;
+  els.showTicks.checked = state.showTicks;
+  els.showNumbers.checked = state.showNumbers;
+  els.showProteinName.checked = state.showProteinName;
+  els.showLegend.checked = state.showLegend;
+  els.showMarkers.checked = state.showMarkers;
+  els.showMarkerNumbers.checked = state.showMarkerNumbers;
+  els.markerStyle.value = state.markerStyle;
+  els.markerWidth.value = state.markerWidth;
+  els.markerHeight.value = state.markerHeight;
+  els.markerTextGap.value = state.markerTextGap;
+
+  const common = [10,25,50,100];
+  if (common.includes(state.tickInterval)) {
+    els.tick.value = String(state.tickInterval);
+    els.customWrap.style.display = "none";
+  } else {
+    els.tick.value = "custom";
+    els.customWrap.style.display = "block";
+    els.customTick.value = state.tickInterval;
+  }
+}
+
+function normalizeDomains() {
+  state.domains.forEach(d => {
+    d.start = clamp(Math.round(safeNumber(d.start, 1)), 1, state.length);
+    d.end = clamp(Math.round(safeNumber(d.end, d.start)), 1, state.length);
+    // Never swap start/end automatically. If the protein length changes and
+    // an end falls before its start, keep the start and bring the end up to it.
+    if (d.end < d.start) d.end = d.start;
+  });
+}
+
+function normalizeMarkers() {
+  state.markers.forEach(m => {
+    m.position = clamp(Math.round(safeNumber(m.position,1)), 1, state.length);
+  });
+}
+
+els.name.addEventListener("input", e => {
+  state.name = e.target.value;
+  renderMap();
+});
+els.length.addEventListener("input", e => {
+  state.length = Math.max(1, Math.round(safeNumber(e.target.value,1)));
+  normalizeDomains();
+  normalizeMarkers();
+  renderDomainEditor();
+  renderMarkerEditor();
+  renderMap();
+});
+els.width.addEventListener("input", e => {
+  state.barWidth = clamp(Math.round(safeNumber(e.target.value,900)),200,3000);
+  renderMap();
+});
+els.height.addEventListener("input", e => {
+  state.barHeight = clamp(Math.round(safeNumber(e.target.value,34)),10,300);
+  renderMap();
+});
+els.tick.addEventListener("change", e => {
+  if (e.target.value === "custom") {
+    els.customWrap.style.display = "block";
+    state.tickInterval = Math.max(1, Math.round(safeNumber(els.customTick.value,50)));
+  } else {
+    els.customWrap.style.display = "none";
+    state.tickInterval = Number(e.target.value);
+  }
+  renderMap();
+});
+els.customTick.addEventListener("input", e => {
+  state.tickInterval = Math.max(1, Math.round(safeNumber(e.target.value,50)));
+  renderMap();
+});
+els.showTicks.addEventListener("change", e => { state.showTicks = e.target.checked; renderMap(); });
+els.showNumbers.addEventListener("change", e => { state.showNumbers = e.target.checked; renderMap(); });
+els.showProteinName.addEventListener("change", e => { state.showProteinName = e.target.checked; renderMap(); });
+els.showLegend.addEventListener("change", e => { state.showLegend = e.target.checked; renderMap(); });
+els.showMarkers.addEventListener("change", e => { state.showMarkers = e.target.checked; renderMap(); });
+els.showMarkerNumbers.addEventListener("change", e => { state.showMarkerNumbers = e.target.checked; renderMap(); });
+els.markerStyle.addEventListener("change", e => { state.markerStyle = e.target.value; renderMap(); });
+els.markerWidth.addEventListener("input", e => {
+  state.markerWidth = clamp(safeNumber(e.target.value, 2), 0.5, 12);
+  renderMap();
+});
+els.markerHeight.addEventListener("input", e => {
+  state.markerHeight = clamp(safeNumber(e.target.value, 28), 5, 150);
+  renderMap();
+});
+els.markerTextGap.addEventListener("input", e => {
+  state.markerTextGap = clamp(safeNumber(e.target.value, 8), 0, 100);
+  renderMap();
+});
+
+els.list.addEventListener("input", e => {
+  const field = e.target.dataset.field;
+  const id = Number(e.target.dataset.id);
+  if (!field) return;
+  const d = state.domains.find(x => x.id === id);
+  if (!d) return;
+
+  if (field === "name" || field === "color") {
+    d[field] = e.target.value;
+    renderMap();
+    return;
+  }
+
+  if (field === "start" || field === "end") {
+    // While the user is typing, do not normalize/swap coordinates. In
+    // particular, an temporarily empty number field must not become residue 1.
+    if (e.target.value === "") return;
+    const value = Number(e.target.value);
+    if (!Number.isFinite(value)) return;
+    d[field] = clamp(Math.round(value), 1, state.length);
+    renderMap();
+  }
+});
+
+els.list.addEventListener("change", e => {
+  const field = e.target.dataset.field;
+  const id = Number(e.target.dataset.id);
+  if (!field) return;
+  const d = state.domains.find(x => x.id === id);
+  if (!d) return;
+
+  if (field === "start" || field === "end") {
+    // If the field was left blank, restore its previous stored value.
+    if (e.target.value === "") {
+      renderDomainEditor();
+      renderMap();
+      return;
+    }
+
+    const value = clamp(Math.round(safeNumber(e.target.value, d[field])), 1, state.length);
+
+    if (field === "start") {
+      d.start = value;
+      // Moving a start beyond the end extends the end forward; it never swaps.
+      if (d.end < d.start) d.end = d.start;
+    } else {
+      // Editing End must never modify Start. An end before start is simply
+      // constrained to the current start.
+      d.end = Math.max(d.start, value);
+    }
+
+    renderDomainEditor();
+    renderMap();
+  }
+});
+
+els.list.addEventListener("click", e => {
+  const id = Number(e.target.dataset.delete);
+  if (!id) return;
+  state.domains = state.domains.filter(d => d.id !== id);
+  renderDomainEditor();
+  renderMap();
+});
+
+els.markerList.addEventListener("input", e => {
+  const field = e.target.dataset.markerField;
+  const id = Number(e.target.dataset.markerId);
+  if (!field) return;
+  const m = state.markers.find(x => x.id === id);
+  if (!m) return;
+  if (field === "label" || field === "color") {
+    m[field] = e.target.value;
+  } else if (field === "position") {
+    m.position = safeNumber(e.target.value, m.position);
+    normalizeMarkers();
+  }
+  renderMap();
+});
+
+els.markerList.addEventListener("change", e => {
+  const field = e.target.dataset.markerField;
+  const id = Number(e.target.dataset.markerId);
+  if (field !== "position") return;
+  const m = state.markers.find(x => x.id === id);
+  if (!m) return;
+  normalizeMarkers();
+  renderMarkerEditor();
+  renderMap();
+});
+
+els.markerList.addEventListener("click", e => {
+  const id = Number(e.target.dataset.markerDelete);
+  if (!id) return;
+  state.markers = state.markers.filter(m => m.id !== id);
+  renderMarkerEditor();
+  renderMap();
+});
+
+document.getElementById("addMarker").addEventListener("click", () => {
+  const position = state.markers.length
+    ? Math.min(state.length, state.markers[state.markers.length - 1].position + 10)
+    : Math.max(1, Math.round(state.length / 2));
+  state.markers.push({
+    id: nextMarkerId++,
+    position,
+    label: `AA ${position}`,
+    color: "#d62728"
+  });
+  renderMarkerEditor();
+  renderMap();
+});
+
+document.getElementById("addDomain").addEventListener("click", () => {
+  // Start immediately after the furthest existing domain end, regardless of
+  // the order in which domain cards were created or edited.
+  const lastEnd = state.domains.length
+    ? Math.max(...state.domains.map(d => clamp(Math.round(safeNumber(d.end, 0)), 0, state.length)))
+    : 0;
+  const start = Math.min(state.length, lastEnd + 1);
+  const end = Math.min(state.length, start + Math.max(9, Math.round(state.length * 0.05)) - 1);
+  state.domains.push({
+    id: nextId++,
+    name: "New domain",
+    start,
+    end,
+    color: "#a1d99b"
+  });
+  renderDomainEditor();
+  renderMap();
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  state.domains = [];
+  renderDomainEditor();
+  renderMap();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  state.name = "";
+  state.length = 1;
+  state.barWidth = 900;
+  state.barHeight = 34;
+  state.tickInterval = 50;
+  state.showTicks = true;
+  state.showNumbers = true;
+  state.showProteinName = true;
+  state.showLegend = true;
+  state.showMarkers = true;
+  state.showMarkerNumbers = true;
+  state.markerStyle = "arrow";
+  state.markerWidth = 2;
+  state.markerHeight = 28;
+  state.markerTextGap = 8;
+  state.markers = [];
+  state.domains = [];
+  nextId = 1;
+  nextMarkerId = 1;
+  syncControls();
+  renderDomainEditor();
+  renderMarkerEditor();
+  renderMap();
+});
+
+function getSerializedSvg() {
+  const clone = els.svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+  const source = `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}`;
+  return source;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("svgBtn").addEventListener("click", () => {
+  const blob = new Blob([getSerializedSvg()], {type:"image/svg+xml;charset=utf-8"});
+  downloadBlob(blob, `${state.name || "protein-domain-map"}.svg`);
+});
+
+els.svg.addEventListener("dblclick", (e) => {
+  const target = e.target.closest(".domain-label");
+  if (!target) return;
+  const id = Number(target.dataset.domainId);
+  const d = state.domains.find(x => x.id === id);
+  if (!d) return;
+  const value = prompt("Edit domain name:", d.name);
+  if (value !== null) {
+    d.name = value.trim() || "Unnamed domain";
+    renderDomainEditor();
+    renderMap();
+  }
+});
+
+
+function addPngDpiMetadata(pngBytes, dpi) {
+  const ppm = Math.round(dpi / 0.0254);
+  const type = new TextEncoder().encode("pHYs");
+  const data = new Uint8Array(9);
+  const view = new DataView(data.buffer);
+  view.setUint32(0, ppm);
+  view.setUint32(4, ppm);
+  data[8] = 1;
+
+  const crcInput = new Uint8Array(type.length + data.length);
+  crcInput.set(type, 0);
+  crcInput.set(data, type.length);
+  const chunk = new Uint8Array(4 + 4 + data.length + 4);
+  const chunkView = new DataView(chunk.buffer);
+  chunkView.setUint32(0, data.length);
+  chunk.set(type, 4);
+  chunk.set(data, 8);
+  chunkView.setUint32(8 + data.length, crc32(crcInput));
+
+  // Insert pHYs immediately after the 8-byte PNG signature and IHDR chunk.
+  const ihdrEnd = 8 + 4 + 4 + 13 + 4;
+  const out = new Uint8Array(pngBytes.length + chunk.length);
+  out.set(pngBytes.slice(0, ihdrEnd), 0);
+  out.set(chunk, ihdrEnd);
+  out.set(pngBytes.slice(ihdrEnd), ihdrEnd + chunk.length);
+  return out;
+}
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const b of bytes) {
+    crc ^= b;
+    for (let k = 0; k < 8; k++) {
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+document.getElementById("pngBtn").addEventListener("click", () => {
+  // Crop the PNG to the actual SVG artwork bounds and keep the background transparent.
+  const bbox = els.svg.getBBox();
+  const pad = 2; // tiny safety margin for strokes at the artwork edge
+  const cropX = bbox.x - pad;
+  const cropY = bbox.y - pad;
+  const cropW = Math.max(1, bbox.width + pad * 2);
+  const cropH = Math.max(1, bbox.height + pad * 2);
+
+  const clone = els.svg.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+  clone.setAttribute("viewBox", `${cropX} ${cropY} ${cropW} ${cropH}`);
+  clone.setAttribute("width", cropW);
+  clone.setAttribute("height", cropH);
+  clone.style.background = "transparent";
+  const svgText = `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}`;
+
+  const blob = new Blob([svgText], {type:"image/svg+xml;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    const targetDpi = 300;
+    const dpiScale = targetDpi / 96;
+    const minPixelWidth = 5000;
+    const scale = Math.max(dpiScale, minPixelWidth / cropW);
+    canvas.width = Math.max(1, Math.round(cropW * scale));
+    canvas.height = Math.max(1, Math.round(cropH * scale));
+    const ctx = canvas.getContext("2d");
+    // Do not paint a background: untouched canvas pixels remain transparent.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(async png => {
+      const bytes = new Uint8Array(await png.arrayBuffer());
+      const withDpi = addPngDpiMetadata(bytes, targetDpi);
+      downloadBlob(new Blob([withDpi], {type:"image/png"}), `${state.name || "protein-domain-map"}.png`);
+    }, "image/png");
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+});
+
+syncControls();
+renderDomainEditor();
+renderMarkerEditor();
+renderMap();
+</script>
+</body>
+</html>

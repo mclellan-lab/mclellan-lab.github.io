@@ -1,0 +1,131 @@
+/* McLellan Lab widgets — shared design tokens and base styles.
+   Widgets link this before their own <style> block, so widget rules win
+   where they overlap. Colors are set on <html> (not <body>) so a widget's
+   own body/:root colors always take precedence. */
+
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --text: #172033;
+  --muted: #5b6577;
+  --border: #d7ddea;
+  --accent: #2457d6;
+  --accent-hover: #183f9f;
+  --accent-ink: #ffffff;
+  --focus: #3b82f6;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 36px;
+
+  --radius: 12px;
+  --shadow: 0 6px 20px rgba(20, 35, 70, 0.07);
+  --max-width: 1100px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1116;
+    --surface: #171b22;
+    --text: #e6e9ee;
+    --muted: #98a2ad;
+    --border: #2a313b;
+    --accent: #6b93f0;
+    --accent-hover: #8fadf5;
+    --accent-ink: #0b1220;
+    --focus: #8fadf5;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+}
+
+html {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Back link shown at the top of every widget. Inherits the widget's text
+   color so it reads correctly on any widget background. */
+.site-nav {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) 0;
+  font: 14px/1.4 var(--font-sans);
+}
+.site-nav a {
+  color: inherit;
+  opacity: 0.8;
+  text-decoration: none;
+}
+.site-nav a:hover { opacity: 1; text-decoration: underline; }
+
+/* ---------- Landing page ---------- */
+.site-body {
+  margin: 0;
+  line-height: 1.5;
+}
+.site-main {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+.site-header h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+.site-header p {
+  margin: 0 0 var(--space-6);
+  color: var(--muted);
+  max-width: 62ch;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.widget-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.widget-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.widget-card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+.widget-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.site-footer {
+  margin-top: var(--space-6);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.site-footer a { color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-card { transition: none; }
+  .widget-card:hover { transform: none; }
+}

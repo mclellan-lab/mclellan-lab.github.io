@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDBArrows — BILD Generator</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --panel: #ffffff;
+    --text: #172033;
+    --muted: #657087;
+    --border: #d7ddea;
+    --accent: #2457d6;
+    --accent-dark: #183f9f;
+    --danger: #b42318;
+    --warning: #8a5a00;
+    --success: #067647;
+    --shadow: 0 8px 24px rgba(20, 35, 70, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  header {
+    padding: 28px 24px 20px;
+    background: linear-gradient(135deg, #13234c, #2457d6);
+    color: white;
+  }
+  header h1 { margin: 0 0 6px; font-size: 1.85rem; }
+  header p { margin: 0; max-width: 920px; opacity: 0.9; }
+  main { max-width: 1220px; margin: 0 auto; padding: 22px; }
+  .notice {
+    background: #eef4ff;
+    border: 1px solid #b7cdfa;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+  }
+  .span-6 { grid-column: span 6; }
+  .span-12 { grid-column: span 12; }
+  .span-4 { grid-column: span 4; }
+  .span-3 { grid-column: span 3; }
+  @media (max-width: 850px) {
+    .span-6, .span-4, .span-3 { grid-column: span 12; }
+  }
+  h2 { font-size: 1.08rem; margin: 0 0 14px; }
+  h3 { font-size: 0.98rem; margin: 16px 0 8px; }
+  label { display: block; font-weight: 650; margin-bottom: 6px; }
+  input, select, button, textarea {
+    width: 100%;
+    font: inherit;
+  }
+  input[type="file"], input[type="number"], input[type="text"], select {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+  }
+  input[type="checkbox"] { width: auto; margin-right: 7px; }
+  .field { margin-bottom: 13px; }
+  .inline-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .inline-fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 620px) {
+    .inline-fields, .inline-fields.three { grid-template-columns: 1fr; }
+  }
+  .hint { color: var(--muted); font-size: 0.87rem; margin-top: 5px; }
+  button {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--accent);
+    color: white;
+  }
+  button:hover { background: var(--accent-dark); }
+  button.secondary { background: #e9edf5; color: var(--text); }
+  button.secondary:hover { background: #dce3ef; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .button-row button { width: auto; min-width: 170px; }
+  .status {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f0f2f6;
+    white-space: pre-wrap;
+  }
+  .status.error { background: #fff1f0; color: var(--danger); }
+  .status.success { background: #ecfdf3; color: var(--success); }
+  .status.warning { background: #fff8e6; color: var(--warning); }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(120px, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 900px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+  .metric {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px;
+    background: #fbfcfe;
+  }
+  .metric strong { display: block; font-size: 1.35rem; }
+  .metric span { color: var(--muted); font-size: 0.82rem; }
+  .table-wrap {
+    overflow: auto;
+    max-height: 460px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 8px 9px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: #eef2f8;
+    z-index: 1;
+  }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    background: #101828;
+    color: #ecf1ff;
+    border-radius: 9px;
+    padding: 12px;
+    overflow: auto;
+    max-height: 220px;
+  }
+  canvas {
+    width: 100%;
+    height: 230px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: white;
+  }
+  details { margin-top: 12px; }
+</style>
+</head>
+<body>
+<nav class="site-nav"><a href="../">&larr; McLellan Lab widgets</a></nav>
+
+<header>
+  <h1>PDBArrows</h1>
+  <p>Generator for ChimeraX BILD displacement arrows between two pre-aligned PDB structures.</p>
+</header>
+
+<main>
+  <div class="notice">
+    <strong>Notes:</strong> all calculations occur locally in your browser. Based on https://github.com/sami-chaaban/PDBArrows
+    
+  </div>
+
+  <div class="grid">
+    <section class="panel span-6">
+      <h2>1. First structure</h2>
+      <div class="field">
+        <label for="file1">PDB file 1</label>
+        <input id="file1" type="file" accept=".pdb,.ent,text/plain">
+      </div>
+      <div class="inline-fields">
+        <div class="field">
+          <label for="model1">Model</label>
+          <select id="model1" disabled><option>Load a PDB first</option></select>
+        </div>
+        <div class="field">
+          <label for="chain1">Chain</label>
+          <select id="chain1" disabled><option>Load a PDB first</option></select>
+        </div>
+      </div>
+      <div id="file1Status" class="status">No file loaded.</div>
+    </section>
+
+    <section class="panel span-6">
+      <h2>2. Second structure</h2>
+      <div class="field">
+        <label for="file2">PDB file 2</label>
+        <input id="file2" type="file" accept=".pdb,.ent,text/plain">
+      </div>
+      <div class="inline-fields">
+        <div class="field">
+          <label for="model2">Model</label>
+          <select id="model2" disabled><option>Load a PDB first</option></select>
+        </div>
+        <div class="field">
+          <label for="chain2">Chain</label>
+          <select id="chain2" disabled><option>Load a PDB first</option></select>
+        </div>
+      </div>
+      <div id="file2Status" class="status">No file loaded.</div>
+    </section>
+
+    <section class="panel span-12">
+      <h2>3. Arrow and alignment settings</h2>
+
+      <div class="inline-fields three">
+        <div class="field">
+          <label for="resStart">First-PDB start residue</label>
+          <input id="resStart" type="number" step="1" placeholder="No lower limit">
+        </div>
+        <div class="field">
+          <label for="resEnd">First-PDB end residue</label>
+          <input id="resEnd" type="number" step="1" placeholder="No upper limit">
+        </div>
+        <div class="field">
+          <label for="color">Arrow color (ChimeraX palettes)</label>
+          <input id="color" type="text" value="cornflowerblue">
+        </div>
+      </div>
+
+      <div class="inline-fields three">
+        <div class="field">
+          <label for="minDistance">Minimum arrow display length (Å)</label>
+          <input id="minDistance" type="number" min="0" step="0.1" value="2.5">
+        </div>
+        <div class="field">
+          <label for="maxDistance">Maximum arrow display length (Å)</label>
+          <input id="maxDistance" type="number" min="0" step="0.1" value="25.0">
+        </div>
+        <div class="field">
+          <label for="gapPenalty">Sequence gap penalty</label>
+          <input id="gapPenalty" type="number" step="1" value="-2">
+        </div>
+      </div>
+
+      <div class="inline-fields three">
+        <div class="field">
+          <label for="shaftRadius">Arrow shaft radius</label>
+          <input id="shaftRadius" type="number" min="0.001" step="0.01" value="0.15">
+        </div>
+        <div class="field">
+          <label for="headRadius">Arrow head radius</label>
+          <input id="headRadius" type="number" min="0.001" step="0.01" value="0.45">
+        </div>
+        <div class="field">
+          <label for="rho">Arrow shaft fraction (ρ)</label>
+          <input id="rho" type="number" min="0.01" max="0.99" step="0.01" value="0.75">
+        </div>
+      </div>
+
+      <div class="inline-fields">
+        <div class="field">
+          <label for="matchScore">Sequence match score</label>
+          <input id="matchScore" type="number" step="1" value="2">
+        </div>
+        <div class="field">
+          <label for="mismatchScore">Sequence mismatch score</label>
+          <input id="mismatchScore" type="number" step="1" value="-1">
+        </div>
+      </div>
+
+      <div class="field">
+        <label><input id="includeZero" type="checkbox">Allow zero-length arrows when minimum length is 0</label>
+        <div class="hint">Usually leave this off; zero-length arrows are not useful and may not render predictably.</div>
+      </div>
+
+      <div class="button-row">
+        <button id="generate" disabled>Generate arrows</button>
+        <button id="downloadBild" class="secondary" disabled>Download .bild</button>
+        <button id="downloadCsv" class="secondary" disabled>Download .csv</button>
+      </div>
+      <div id="runStatus" class="status">Load both PDB files to begin.</div>
+    </section>
+
+    <section class="panel span-12">
+      <h2>4. Results</h2>
+      <div id="summary" class="summary">
+        <div class="metric"><strong>—</strong><span>Matched residues</span></div>
+        <div class="metric"><strong>—</strong><span>Arrows written</span></div>
+        <div class="metric"><strong>—</strong><span>Below minimum</span></div>
+        <div class="metric"><strong>—</strong><span>Above maximum</span></div>
+        <div class="metric"><strong>—</strong><span>Alignment gaps</span></div>
+      </div>
+
+      <h3>Displacement distribution</h3>
+      <canvas id="histogram" width="1100" height="230"></canvas>
+
+      <h3>Residue correspondences</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Alignment position</th>
+              <th>PDB 1 residue</th>
+              <th>PDB 2 residue</th>
+              <th>Distance (Å)</th>
+              <th>Arrow included</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="5">No results yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details>
+        <summary>Preview BILD text</summary>
+        <pre id="bildPreview">No BILD data generated.</pre>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+const THREE_TO_ONE = {
+  ALA:"A", ARG:"R", ASN:"N", ASP:"D", CYS:"C",
+  GLN:"Q", GLU:"E", GLY:"G", HIS:"H", ILE:"I",
+  LEU:"L", LYS:"K", MET:"M", PHE:"F", PRO:"P",
+  SER:"S", THR:"T", TRP:"W", TYR:"Y", VAL:"V",
+  MSE:"M", SEC:"U", PYL:"O", ASX:"B", GLX:"Z",
+  UNK:"X"
+};
+
+const state = {
+  pdb1: null,
+  pdb2: null,
+  bildText: "",
+  csvText: "",
+  resultRows: []
+};
+
+const $ = id => document.getElementById(id);
+
+function setStatus(element, message, kind = "") {
+  element.textContent = message;
+  element.className = "status" + (kind ? " " + kind : "");
+}
+
+function parsePdb(text, filename) {
+  const atoms = [];
+  let currentModel = 1;
+  let explicitModels = false;
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const record = rawLine.slice(0, 6).trim();
+
+    if (record === "MODEL") {
+      explicitModels = true;
+      const parsed = Number.parseInt(rawLine.slice(10, 14).trim(), 10);
+      currentModel = Number.isFinite(parsed) ? parsed : currentModel + 1;
+      continue;
+    }
+
+    if (record !== "ATOM" && record !== "HETATM") continue;
+    if (rawLine.length < 54) continue;
+
+    const atomName = rawLine.slice(12, 16).trim();
+    if (atomName !== "CA") continue;
+
+    const altLoc = rawLine.slice(16, 17).trim();
+    if (altLoc !== "" && altLoc !== "A") continue;
+
+    const residueName = rawLine.slice(17, 20).trim().toUpperCase();
+    const chain = rawLine.slice(21, 22).trim() || "(blank)";
+    const residueNumber = Number.parseInt(rawLine.slice(22, 26).trim(), 10);
+    const insertion = rawLine.slice(26, 27).trim();
+    const x = Number.parseFloat(rawLine.slice(30, 38).trim());
+    const y = Number.parseFloat(rawLine.slice(38, 46).trim());
+    const z = Number.parseFloat(rawLine.slice(46, 54).trim());
+
+    if (![residueNumber, x, y, z].every(Number.isFinite)) continue;
+
+    atoms.push({
+      model: currentModel,
+      chain,
+      residueName,
+      residueNumber,
+      insertion,
+      altLoc,
+      x, y, z,
+      record
+    });
+  }
+
+  if (!atoms.length) {
+    throw new Error("No valid Cα records were found.");
+  }
+
+  const deduplicated = [];
+  const seen = new Set();
+
+  for (const atom of atoms) {
+    const key = [
+      atom.model, atom.chain, atom.residueNumber,
+      atom.insertion, atom.residueName
+    ].join("|");
+    if (!seen.has(key)) {
+      seen.add(key);
+      deduplicated.push(atom);
+    }
+  }
+
+  const models = [...new Set(deduplicated.map(a => a.model))].sort((a,b) => a-b);
+  const chainsByModel = {};
+  for (const model of models) {
+    chainsByModel[model] = [...new Set(
+      deduplicated.filter(a => a.model === model).map(a => a.chain)
+    )].sort();
+  }
+
+  return {
+    filename,
+    atoms: deduplicated,
+    models,
+    chainsByModel,
+    explicitModels
+  };
+}
+
+function populateModelAndChain(which) {
+  const pdb = state["pdb" + which];
+  const modelSelect = $("model" + which);
+  const chainSelect = $("chain" + which);
+
+  modelSelect.innerHTML = "";
+  for (const model of pdb.models) {
+    const option = document.createElement("option");
+    option.value = String(model);
+    option.textContent = String(model);
+    modelSelect.appendChild(option);
+  }
+  modelSelect.disabled = false;
+
+  updateChainOptions(which);
+  chainSelect.disabled = false;
+}
+
+function updateChainOptions(which) {
+  const pdb = state["pdb" + which];
+  const model = Number($("model" + which).value);
+  const chainSelect = $("chain" + which);
+  chainSelect.innerHTML = "";
+
+  for (const chain of pdb.chainsByModel[model] || []) {
+    const option = document.createElement("option");
+    option.value = chain;
+    option.textContent = chain;
+    chainSelect.appendChild(option);
+  }
+}
+
+function selectedResidues(which) {
+  const pdb = state["pdb" + which];
+  const model = Number($("model" + which).value);
+  const chain = $("chain" + which).value;
+
+  return pdb.atoms
+    .filter(a => a.model === model && a.chain === chain)
+    .map(a => ({
+      ...a,
+      oneLetter: THREE_TO_ONE[a.residueName] || "X"
+    }));
+}
+
+function residueLabel(r) {
+  const chain = r.chain === "(blank)" ? "" : r.chain + ":";
+  return `${chain}${r.residueName}${r.residueNumber}${r.insertion || ""}`;
+}
+
+function globalAlign(seq1, seq2, match, mismatch, gap) {
+  const n = seq1.length;
+  const m = seq2.length;
+
+  const score = Array.from({length: n + 1}, () => new Float64Array(m + 1));
+  const trace = Array.from({length: n + 1}, () => new Uint8Array(m + 1));
+  // 1 diagonal, 2 up, 3 left
+
+  for (let i = 1; i <= n; i++) {
+    score[i][0] = i * gap;
+    trace[i][0] = 2;
+  }
+  for (let j = 1; j <= m; j++) {
+    score[0][j] = j * gap;
+    trace[0][j] = 3;
+  }
+
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      const diagonal = score[i-1][j-1] + (seq1[i-1] === seq2[j-1] ? match : mismatch);
+      const up = score[i-1][j] + gap;
+      const left = score[i][j-1] + gap;
+
+      if (diagonal >= up && diagonal >= left) {
+        score[i][j] = diagonal;
+        trace[i][j] = 1;
+      } else if (up >= left) {
+        score[i][j] = up;
+        trace[i][j] = 2;
+      } else {
+        score[i][j] = left;
+        trace[i][j] = 3;
+      }
+    }
+  }
+
+  let i = n, j = m;
+  const aligned1 = [];
+  const aligned2 = [];
+  const indices1 = [];
+  const indices2 = [];
+
+  while (i > 0 || j > 0) {
+    const direction = trace[i][j];
+    if (i > 0 && j > 0 && direction === 1) {
+      aligned1.push(seq1[i-1]);
+      aligned2.push(seq2[j-1]);
+      indices1.push(i-1);
+      indices2.push(j-1);
+      i--; j--;
+    } else if (i > 0 && (direction === 2 || j === 0)) {
+      aligned1.push(seq1[i-1]);
+      aligned2.push("-");
+      indices1.push(i-1);
+      indices2.push(null);
+      i--;
+    } else {
+      aligned1.push("-");
+      aligned2.push(seq2[j-1]);
+      indices1.push(null);
+      indices2.push(j-1);
+      j--;
+    }
+  }
+
+  return {
+    aligned1: aligned1.reverse().join(""),
+    aligned2: aligned2.reverse().join(""),
+    indices1: indices1.reverse(),
+    indices2: indices2.reverse(),
+    score: score[n][m]
+  };
+}
+
+function distance(a, b) {
+  return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+}
+
+function numericOrNull(id) {
+  const raw = $(id).value.trim();
+  if (raw === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+function validateSettings() {
+  const minDistance = Number($("minDistance").value);
+  const maxDistance = numericOrNull("maxDistance");
+  const r1 = Number($("shaftRadius").value);
+  const r2 = Number($("headRadius").value);
+  const rho = Number($("rho").value);
+  const start = numericOrNull("resStart");
+  const end = numericOrNull("resEnd");
+
+  if (!Number.isFinite(minDistance) || minDistance < 0) {
+    throw new Error("Minimum distance must be zero or greater.");
+  }
+  if (maxDistance !== null && maxDistance < minDistance) {
+    throw new Error("Maximum distance must be at least the minimum distance.");
+  }
+  if (!(r1 > 0) || !(r2 > 0)) {
+    throw new Error("Arrow radii must be greater than zero.");
+  }
+  if (!(rho > 0 && rho < 1)) {
+    throw new Error("Shaft fraction ρ must lie between 0 and 1.");
+  }
+  if (start !== null && end !== null && start > end) {
+    throw new Error("Start residue cannot be greater than end residue.");
+  }
+
+  return {minDistance, maxDistance, r1, r2, rho, start, end};
+}
+
+function generate() {
+  try {
+    const residues1 = selectedResidues(1);
+    const residues2 = selectedResidues(2);
+    if (!residues1.length || !residues2.length) {
+      throw new Error("The selected model/chain contains no Cα atoms.");
+    }
+
+    const settings = validateSettings();
+    const match = Number($("matchScore").value);
+    const mismatch = Number($("mismatchScore").value);
+    const gap = Number($("gapPenalty").value);
+    if (![match, mismatch, gap].every(Number.isFinite)) {
+      throw new Error("Alignment scores must be numeric.");
+    }
+
+    setStatus($("runStatus"), "Calculating sequence alignment and displacement vectors…");
+
+    const seq1 = residues1.map(r => r.oneLetter).join("");
+    const seq2 = residues2.map(r => r.oneLetter).join("");
+    const alignment = globalAlign(seq1, seq2, match, mismatch, gap);
+
+    const color = $("color").value.trim() || "orchid";
+    const includeZero = $("includeZero").checked;
+
+    const bild = [`.color ${color}`];
+    const rows = [];
+    let matched = 0;
+    let written = 0;
+    let below = 0;
+    let above = 0;
+    let gaps = 0;
+    let outsideRange = 0;
+
+    for (let k = 0; k < alignment.indices1.length; k++) {
+      const idx1 = alignment.indices1[k];
+      const idx2 = alignment.indices2[k];
+
+      if (idx1 === null || idx2 === null) {
+        gaps++;
+        continue;
+      }
+
+      const rA = residues1[idx1];
+      const rB = residues2[idx2];
+      matched++;
+
+      const d = distance(rA, rB);
+      let included = true;
+      let reason = "";
+
+      if (settings.start !== null && rA.residueNumber < settings.start) {
+        included = false; reason = "outside range"; outsideRange++;
+      } else if (settings.end !== null && rA.residueNumber > settings.end) {
+        included = false; reason = "outside range"; outsideRange++;
+      } else if (d === 0 && !includeZero) {
+        included = false; reason = "zero length"; below++;
+      } else if (d < settings.minDistance) {
+        included = false; reason = "below minimum"; below++;
+      } else if (settings.maxDistance !== null && d > settings.maxDistance) {
+        included = false; reason = "above maximum"; above++;
+      }
+
+      if (included) {
+        bild.push(
+          `.arrow ${rA.x.toFixed(3)} ${rA.y.toFixed(3)} ${rA.z.toFixed(3)} ` +
+          `${rB.x.toFixed(3)} ${rB.y.toFixed(3)} ${rB.z.toFixed(3)} ` +
+          `${settings.r1.toFixed(3)} ${settings.r2.toFixed(3)} ${settings.rho.toFixed(3)}`
+        );
+        written++;
+      }
+
+      rows.push({
+        alignmentPosition: k + 1,
+        residue1: residueLabel(rA),
+        residue2: residueLabel(rB),
+        distance: d,
+        included,
+        reason
+      });
+    }
+
+    state.bildText = bild.join("\n") + "\n";
+    state.resultRows = rows;
+    state.csvText = makeCsv(rows);
+
+    renderSummary({matched, written, below, above, gaps, outsideRange});
+    renderTable(rows);
+    drawHistogram(rows.map(r => r.distance));
+    $("bildPreview").textContent = state.bildText.length > 12000
+      ? state.bildText.slice(0, 12000) + "\n… preview truncated …"
+      : state.bildText;
+
+    $("downloadBild").disabled = false;
+    $("downloadCsv").disabled = false;
+
+    const unknown1 = residues1.filter(r => r.oneLetter === "X").length;
+    const unknown2 = residues2.filter(r => r.oneLetter === "X").length;
+    const warning = unknown1 || unknown2
+      ? ` Warning: ${unknown1} and ${unknown2} unrecognized residues were aligned as X.`
+      : "";
+
+    setStatus(
+      $("runStatus"),
+      `Generated ${written} arrows from ${matched} matched residue pairs. ` +
+      `Alignment score: ${alignment.score}.${warning}`,
+      warning ? "warning" : "success"
+    );
+  } catch (error) {
+    console.error(error);
+    setStatus($("runStatus"), error.message || String(error), "error");
+  }
+}
+
+function renderSummary(s) {
+  $("summary").innerHTML = `
+    <div class="metric"><strong>${s.matched}</strong><span>Matched residues</span></div>
+    <div class="metric"><strong>${s.written}</strong><span>Arrows written</span></div>
+    <div class="metric"><strong>${s.below}</strong><span>Below minimum</span></div>
+    <div class="metric"><strong>${s.above}</strong><span>Above maximum</span></div>
+    <div class="metric"><strong>${s.gaps}</strong><span>Alignment gaps</span></div>
+  `;
+}
+
+function renderTable(rows) {
+  const body = $("resultsBody");
+  body.innerHTML = "";
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="5">No matched residue pairs.</td></tr>';
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${row.alignmentPosition}</td>
+      <td>${escapeHtml(row.residue1)}</td>
+      <td>${escapeHtml(row.residue2)}</td>
+      <td>${row.distance.toFixed(3)}</td>
+      <td>${row.included ? "yes" : "no — " + escapeHtml(row.reason)}</td>
+    `;
+    fragment.appendChild(tr);
+  }
+  body.appendChild(fragment);
+}
+
+function makeCsv(rows) {
+  const lines = [
+    ["alignment_position", "pdb1_residue", "pdb2_residue", "distance_angstrom", "included", "exclusion_reason"]
+  ];
+  for (const r of rows) {
+    lines.push([
+      r.alignmentPosition,
+      r.residue1,
+      r.residue2,
+      r.distance.toFixed(6),
+      r.included ? "true" : "false",
+      r.reason
+    ]);
+  }
+  return lines.map(row => row.map(csvEscape).join(",")).join("\n") + "\n";
+}
+
+function csvEscape(value) {
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function drawHistogram(values) {
+  const canvas = $("histogram");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+
+  if (!values.length) {
+    ctx.fillStyle = "#657087";
+    ctx.font = "16px system-ui";
+    ctx.fillText("No displacement values available.", 24, 40);
+    return;
+  }
+
+  const max = Math.max(...values, 1e-9);
+  const bins = Math.min(30, Math.max(8, Math.ceil(Math.sqrt(values.length))));
+  const counts = new Array(bins).fill(0);
+
+  for (const v of values) {
+    const index = Math.min(bins - 1, Math.floor((v / max) * bins));
+    counts[index]++;
+  }
+
+  const margin = {left: 54, right: 18, top: 18, bottom: 42};
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+  const maxCount = Math.max(...counts);
+
+  ctx.strokeStyle = "#9aa5b5";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(margin.left, margin.top);
+  ctx.lineTo(margin.left, margin.top + plotH);
+  ctx.lineTo(margin.left + plotW, margin.top + plotH);
+  ctx.stroke();
+
+  const barW = plotW / bins;
+  ctx.fillStyle = "#2457d6";
+  counts.forEach((count, i) => {
+    const barH = maxCount ? (count / maxCount) * (plotH - 4) : 0;
+    ctx.fillRect(
+      margin.left + i * barW + 1,
+      margin.top + plotH - barH,
+      Math.max(1, barW - 2),
+      barH
+    );
+  });
+
+  ctx.fillStyle = "#344054";
+  ctx.font = "13px system-ui";
+  ctx.fillText("0", margin.left - 3, h - 18);
+  ctx.fillText(max.toFixed(1) + " Å", w - 54, h - 18);
+  ctx.fillText(String(maxCount), 10, margin.top + 5);
+  ctx.save();
+  ctx.translate(16, margin.top + plotH / 2 + 20);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("Residue pairs", 0, 0);
+  ctx.restore();
+}
+
+function downloadText(text, filename, mime) {
+  const blob = new Blob([text], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function handleFile(which, file) {
+  const status = $("file" + which + "Status");
+  try {
+    setStatus(status, "Reading file…");
+    const text = await file.text();
+    const pdb = parsePdb(text, file.name);
+    state["pdb" + which] = pdb;
+    populateModelAndChain(which);
+
+    const modelCount = pdb.models.length;
+    const chainCount = Object.values(pdb.chainsByModel)
+      .reduce((sum, chains) => sum + chains.length, 0);
+
+    setStatus(
+      status,
+      `${file.name}\n${pdb.atoms.length} Cα records; ${modelCount} model(s); ${chainCount} model-specific chain selection(s).`,
+      "success"
+    );
+    $("generate").disabled = !(state.pdb1 && state.pdb2);
+    if (state.pdb1 && state.pdb2) {
+      setStatus($("runStatus"), "Both files are loaded. Select model/chain settings and generate arrows.");
+    }
+  } catch (error) {
+    state["pdb" + which] = null;
+    $("generate").disabled = true;
+    setStatus(status, error.message || String(error), "error");
+  }
+}
+
+$("file1").addEventListener("change", e => {
+  if (e.target.files[0]) handleFile(1, e.target.files[0]);
+});
+$("file2").addEventListener("change", e => {
+  if (e.target.files[0]) handleFile(2, e.target.files[0]);
+});
+$("model1").addEventListener("change", () => updateChainOptions(1));
+$("model2").addEventListener("change", () => updateChainOptions(2));
+$("generate").addEventListener("click", generate);
+
+$("downloadBild").addEventListener("click", () => {
+  const base1 = state.pdb1.filename.replace(/\.[^.]+$/, "");
+  const base2 = state.pdb2.filename.replace(/\.[^.]+$/, "");
+  downloadText(state.bildText, `${base1}_to_${base2}.bild`, "text/plain;charset=utf-8");
+});
+
+$("downloadCsv").addEventListener("click", () => {
+  const base1 = state.pdb1.filename.replace(/\.[^.]+$/, "");
+  const base2 = state.pdb2.filename.replace(/\.[^.]+$/, "");
+  downloadText(state.csvText, `${base1}_to_${base2}_displacements.csv`, "text/csv;charset=utf-8");
+});
+
+drawHistogram([]);
+</script>
+</body>
+</html>

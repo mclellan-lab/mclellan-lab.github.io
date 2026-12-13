@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PDB / mmCIF to FASTA</title><link rel="stylesheet" href="../shared/style.css">
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172d3a;background:#f2f6f8}*{box-sizing:border-box}body{margin:0;padding:45px 20px}main{max-width:960px;margin:auto}h1{font-size:36px;letter-spacing:-1px;margin:10px 0}p{line-height:1.6;color:#526673}.eyebrow{font-size:12px;font-weight:750;letter-spacing:2px;color:#16776c}.panel{background:white;border:1px solid #d9e3e8;border-radius:16px;padding:26px;margin:24px 0;box-shadow:0 6px 24px #17374608}#drop{border:2px dashed #91b6ba;border-radius:12px;text-align:center;padding:36px 20px;background:#f6fbfb}#drop.over{background:#dbf2ed;border-color:#13796c}button,.choose{display:inline-block;border:0;border-radius:7px;padding:11px 17px;background:#14786b;color:white;font:600 14px system-ui;cursor:pointer}button:disabled{opacity:.4;cursor:default}.secondary{background:#e8f1f3;color:#244b59}input[type=file]{max-width:100%;margin:12px 0}textarea{width:100%;min-height:290px;resize:vertical;padding:18px;border:1px solid #cddbe2;border-radius:8px;background:#f9fbfc;font:14px/1.65 Consolas,monospace;color:#173746;white-space:pre}label{font-weight:600}select{padding:8px;border:1px solid #cddbe2;border-radius:6px;margin-left:8px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}.actions{display:flex;gap:10px}#status{margin:18px 0 0;white-space:pre-line}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5ecef;font-size:14px}small{color:#526673;line-height:1.6}summary{cursor:pointer;font-weight:600}#messages{color:#825a19;font-size:14px;white-space:pre-line}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #39b4a4;outline-offset:3px}
+</style></head><body>
+<nav class="site-nav"><a href="../">&larr; McLellan Lab widgets</a></nav>
+<main><div class="eyebrow">STRUCTURAL BIOLOGY · SEQUENCE UTILITIES</div><h1>PDB / mmCIF → FASTA</h1><p>Extract the protein sequence of each chain, filling internal residue-numbering gaps with X. Open this file in your browser; all processing stays on your computer.</p>
+<section class="panel"><div id="drop"><strong>Drop a PDB or mmCIF file here</strong><p>or select a local file below</p><input id="file" type="file" accept=".pdb,.ent,.cif,.mmcif,text/plain" aria-label="Choose PDB or mmCIF file"></div><p id="status" role="status" aria-live="polite">No file loaded.</p><div id="messages"></div><div id="summary"></div></section>
+<section class="panel"><div class="row"><h2>FASTA output</h2><label>Line width <select id="wrap"><option value="60">60 residues</option><option value="80">80 residues</option><option value="0">Unwrapped</option></select></label></div><textarea id="output" readonly spellcheck="false" aria-label="FASTA sequences" placeholder=">structure|chain_A length=…&#10;Protein sequence will appear here"></textarea><div class="row" style="margin-top:16px"><small>One FASTA record per protein chain.</small><div class="actions"><button id="copy" class="secondary" disabled>Copy FASTA</button><button id="download" disabled>Download .fasta</button></div></div></section>
+<details class="panel"><summary>How sequences are extracted</summary><p>Uses ATOM records and recognized amino-acid HETATM records from the first model only (PDB or mmCIF atom_site). Residues retain their order in the file; residue numbers and insertion codes distinguish residues. Alternate atom locations do not duplicate residues. For alternative residue identities, the identity with the greatest mean occupancy is used (ties favor blank or A alternate locations).</p><p>Internal gaps in integer residue numbering are filled with X: residues 10 and 13 produce residue 10, XX, then residue 13. Insertion-coded residues are retained without adding spurious gaps (for example, 10, 10A, 11 are consecutive). Numbering jumps are assumed to represent missing residues, even when they reflect an intentional numbering convention. No padding is added before the first or after the last observed residue; terminal missing residues cannot be inferred from coordinates alone. Missing insertion-coded residues are not inferred. SEQRES and REMARK 465 records are not used.</p><p>Common modified amino acids are converted to their parent one-letter codes, including MSE → M and phosphorylated residues. MODRES parent assignments are used when present. Unknown residues with a peptide-like N–CA–C backbone, and UNK residues, become X. Selenocysteine and pyrrolysine are U and O. Water, nucleic acids, and other ligands are excluded.</p><p>Blank chain identifiers appear as “blank”; chain identifiers are case-sensitive. Segments sharing a chain identifier are combined. If numbering restarts within the same chain after TER, repeated residue identifiers are merged; assign unique chain identifiers before extraction in such files. PDB (fixed-column) and mmCIF (.cif) formats are supported. For mmCIF, auth_asym_id, auth_seq_id and pdbx_PDB_ins_code define chains and numbering (falling back to the label_ fields), and the _pdbx_struct_mod_residue table supplies MODRES-style parent assignments.</p></details></main>
+<script>
+'use strict';
+const AA={ALA:'A',ARG:'R',ASN:'N',ASP:'D',CYS:'C',GLN:'Q',GLU:'E',GLY:'G',HIS:'H',ILE:'I',LEU:'L',LYS:'K',MET:'M',PHE:'F',PRO:'P',SER:'S',THR:'T',TRP:'W',TYR:'Y',VAL:'V',SEC:'U',PYL:'O',ASX:'B',GLX:'Z',XLE:'J',UNK:'X'};
+const MOD={MSE:'M',SEP:'S',TPO:'T',PTR:'Y',HYP:'P',CSO:'C',CSD:'C',CME:'C',KCX:'K',MLY:'K',M3L:'K',LLP:'K',FME:'M',PCA:'E'};
+const NONPROTEIN=new Set(['HOH','WAT','DOD','A','C','G','U','I','DA','DC','DG','DT','DI','DU']);
+function newState(){return {parents:new Map(),chains:new Map(),models:0,atoms:0}}
+function addAtom(S,chain,num,ins,name,atom,alt,occ){
+ if(NONPROTEIN.has(name))return;
+ const id=num+'|'+ins;
+ if(!S.chains.has(chain))S.chains.set(chain,new Map());const residues=S.chains.get(chain);if(!residues.has(id))residues.set(id,new Map());const choices=residues.get(id);if(!choices.has(name))choices.set(name,{name,atoms:new Set(),occ:0,n:0,rank:0,parent:S.parents.get(chain+'|'+id+'|'+name)});
+ const r=choices.get(name);r.atoms.add(atom);r.occ+=Number.isFinite(occ)?occ:0;r.n++;r.rank=Math.max(r.rank,alt===' '?2:alt==='A'?1:0);
+}
+function finish(S){
+ const result=[];let unknown=0,modified=0,missing=0,conflicts=0;
+ for(const [chain,residues] of S.chains){let seq='',previousNumber=null;for(const [residueId,choices] of residues){
+ const candidates=[...choices.values()].filter(r=>AA[r.name]||MOD[r.name]||AA[r.parent]||['N','CA','C'].every(a=>r.atoms.has(a)));
+ if(!candidates.length)continue;candidates.sort((a,b)=>(b.occ/b.n-a.occ/a.n)||(b.rank-a.rank));if(candidates.length>1)conflicts++;
+ const numberText=residueId.split('|')[0];
+ const residueNumber=/^-?\d+$/.test(numberText)?Number(numberText):null;
+ if(previousNumber!==null&&residueNumber!==null&&residueNumber>previousNumber+1){const gap=residueNumber-previousNumber-1;seq+='X'.repeat(gap);missing+=gap;}
+ previousNumber=residueNumber;
+ const r=candidates[0],letter=AA[r.name]||AA[r.parent]||MOD[r.name]||'X';seq+=letter;if(letter==='X')unknown++;if(!AA[r.name]&&letter!=='X')modified++;
+ }if(seq)result.push({chain:chain.trim()||'blank',seq});}
+ return {chains:result,models:S.models,atoms:S.atoms,unknown,modified,conflicts,missing};
+}
+function parsePDB(text){
+ const lines=text.split(/\r?\n/),S=newState();let active=true;
+ for(const l of lines)if(l.slice(0,6).trim()==='MODRES')S.parents.set(l.slice(16,17)+'|'+l.slice(18,22).trim()+'|'+l.slice(22,23)+'|'+l.slice(12,15).trim(),l.slice(24,27).trim());
+ for(const l of lines){const rec=l.slice(0,6).trim();if(rec==='MODEL'){S.models++;active=S.models===1;continue}if(rec==='ENDMDL'){active=false;continue}if(!active||!['ATOM','HETATM'].includes(rec)||l.length<54)continue;
+ const xyz=[l.slice(30,38),l.slice(38,46),l.slice(46,54)];if(xyz.some(v=>!v.trim()||!Number.isFinite(Number(v))))continue;S.atoms++;
+ addAtom(S,l.slice(21,22),l.slice(22,26).trim(),l.slice(26,27),l.slice(17,20).trim(),l.slice(12,16).trim(),l.slice(16,17),Number(l.slice(54,60).trim()));
+ }
+ return finish(S);
+}
+/* ---- mmCIF ---- */
+function splitCif(line){const out=[],re=/'((?:[^']|'(?=\S))*)'(?=\s|$)|"((?:[^"]|"(?=\S))*)"(?=\s|$)|(\S+)/g;let m;while((m=re.exec(line))){if(m[3]!==undefined&&m[3][0]==='#')break;out.push(m[1]!==undefined?m[1]:m[2]!==undefined?m[2]:m[3])}return out}
+function readLoops(lines,prefixes){
+ const found=new Map();let i=0;
+ while(i<lines.length){
+  if(lines[i].trim().toLowerCase()!=='loop_'){i++;continue}
+  i++;const tags=[];while(i<lines.length&&lines[i].trim()[0]==='_'){tags.push(lines[i].trim().split(/\s+/)[0].toLowerCase());i++}
+  const prefix=prefixes.find(p=>tags.length&&tags[0].startsWith(p));
+  if(!prefix||found.has(prefix))continue;
+  const rows=[];let buf=[],inText=false,text='';
+  for(;i<lines.length;i++){
+   const l=lines[i];
+   if(inText){if(l[0]===';'){buf.push(text);inText=false;text=''}else text+=(text?'\n':'')+l}
+   else if(l[0]===';'){inText=true;text=l.slice(1);continue}
+   else{const t=l.trim();if(!t||t[0]==='#')continue;if(t[0]==='_'||/^(loop_|data_|save_|global_|stop_)/i.test(t))break;for(const v of splitCif(t))buf.push(v)}
+   while(buf.length>=tags.length){rows.push(buf.slice(0,tags.length));buf=buf.slice(tags.length)}
+  }
+  found.set(prefix,{tags,rows});
+ }
+ return found;
+}
+function parseCIF(text){
+ const S=newState(),loops=readLoops(text.split(/\r?\n/),['_atom_site.','_pdbx_struct_mod_residue.']);
+ const idx=(tags,...names)=>{for(const n of names){const k=tags.indexOf('_'+n);if(k>=0)return k}return -1};
+ const v=(r,k)=>{const x=k<0?'':r[k];return x==='?'||x==='.'?'':x};
+ const mod=loops.get('_pdbx_struct_mod_residue.');
+ if(mod){const t=mod.tags,M='pdbx_struct_mod_residue.',c=idx(t,M+'auth_asym_id',M+'label_asym_id'),n=idx(t,M+'auth_seq_id',M+'label_seq_id'),ic=idx(t,M+'pdb_ins_code'),cn=idx(t,M+'auth_comp_id',M+'label_comp_id'),pc=idx(t,M+'parent_comp_id');
+  if(c>=0&&n>=0&&cn>=0&&pc>=0)for(const r of mod.rows)S.parents.set(v(r,c)+'|'+v(r,n)+'|'+(v(r,ic)||' ')+'|'+v(r,cn),v(r,pc));}
+ const a=loops.get('_atom_site.');if(!a)return finish(S);
+ const t=a.tags,P='atom_site.';
+ const gi=idx(t,P+'group_pdb'),ch=idx(t,P+'auth_asym_id',P+'label_asym_id'),nm=idx(t,P+'auth_seq_id',P+'label_seq_id'),ic=idx(t,P+'pdbx_pdb_ins_code'),cp=idx(t,P+'auth_comp_id',P+'label_comp_id'),an=idx(t,P+'label_atom_id',P+'auth_atom_id'),al=idx(t,P+'label_alt_id'),oc=idx(t,P+'occupancy'),md=idx(t,P+'pdbx_pdb_model_num'),X=idx(t,P+'cartn_x'),Y=idx(t,P+'cartn_y'),Z=idx(t,P+'cartn_z');
+ if(ch<0||nm<0||cp<0||an<0)return finish(S);
+ const seen=new Set();let first=null;
+ for(const r of a.rows){
+  const g=v(r,gi);if(gi>=0&&g!=='ATOM'&&g!=='HETATM')continue;
+  if(X>=0&&Y>=0&&Z>=0&&[X,Y,Z].some(k=>!Number.isFinite(Number(r[k]))))continue;
+  const m=v(r,md);if(first===null)first=m;seen.add(m);if(m!==first)continue;
+  S.atoms++;
+  addAtom(S,v(r,ch)||' ',v(r,nm),v(r,ic)||' ',v(r,cp),v(r,an),v(r,al)||' ',Number(v(r,oc)));
+ }
+ S.models=seen.size;
+ return finish(S);
+}
+const isCif=(text,name)=>/\.(cif|mmcif)$/i.test(name)||/^_atom_site\./m.test(text);
+const $=id=>document.getElementById(id);let current=null,basename='structure',request=0;
+function render(){if(!current)return;const width=Number($('wrap').value);$('output').value=current.chains.map(c=>'>'+basename+'|chain_'+c.chain+' length='+c.seq.length+' source=coordinates_with_numbering_gaps\n'+(width?c.seq.match(new RegExp('.{1,'+width+'}','g')).join('\n'):c.seq)).join('\n\n')+'\n';}
+async function loadFile(file){const token=++request;current=null;$('output').value='';$('summary').replaceChildren();$('messages').textContent='';$('copy').disabled=$('download').disabled=true;$('status').textContent='Reading '+file.name+'…';try{const text=await file.text();if(token!==request)return;const parsed=isCif(text,file.name)?parseCIF(text):parsePDB(text);if(!parsed.chains.length)throw Error('No protein chains with readable PDB coordinates were found. Please select a PDB (.pdb, .ent) or mmCIF (.cif) file.');current=parsed;basename=file.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_')||'structure';render();$('copy').disabled=$('download').disabled=false;$('status').textContent=file.name+' · '+parsed.chains.length+' protein chain(s) · '+parsed.chains.reduce((n,c)=>n+c.seq.length,0)+' sequence positions (including gap placeholders)';const notes=[];if(parsed.missing)notes.push(parsed.missing+' missing residue position(s) inferred from numbering gaps and filled with X.');if(parsed.models>1)notes.push('Multiple models detected; only the first model was used.');if(parsed.unknown)notes.push(parsed.unknown+' unknown residue(s) represented by X.');if(parsed.modified)notes.push(parsed.modified+' modified residue(s) mapped to parent amino acids.');if(parsed.conflicts)notes.push(parsed.conflicts+' alternative residue identity/identities resolved by occupancy.');$('messages').textContent=notes.join('\n');const table=document.createElement('table');const head=table.insertRow();for(const s of ['Chain','Residues']){const th=document.createElement('th');th.textContent=s;head.append(th)}for(const c of parsed.chains){const row=table.insertRow();row.insertCell().textContent=c.chain;row.insertCell().textContent=c.seq.length}$('summary').append(table);}catch(e){if(token===request)$('status').textContent=e.message;}}
+$('file').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
+for(const event of ['dragover','drop'])window.addEventListener(event,e=>e.preventDefault());
+$('drop').addEventListener('dragover',()=> $('drop').classList.add('over'));$('drop').addEventListener('dragleave',()=> $('drop').classList.remove('over'));$('drop').addEventListener('drop',e=>{$('drop').classList.remove('over');if(e.dataTransfer.files.length!==1){$('status').textContent='Please drop one structure file at a time.';return}loadFile(e.dataTransfer.files[0])});
+$('wrap').addEventListener('change',render);
+$('copy').addEventListener('click',async()=>{try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText($('output').value);$('status').textContent='FASTA copied to clipboard.';}catch(e){$('output').focus();$('output').select();$('status').textContent='FASTA selected. Press Ctrl+C (Windows) or Command+C (Mac) to copy.'}});
+$('download').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('output').value],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=basename+'.fasta';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+</script></body></html>

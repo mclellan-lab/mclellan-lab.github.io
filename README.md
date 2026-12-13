@@ -23,12 +23,16 @@ Small, self-contained HTML tools used in the McLellan lab, served at <https://mc
    ```html
    <link rel="stylesheet" href="../shared/style.css">
    ```
-3. Right after `<body>`, add the back link:
+3. Right after `<body>`, add the site bar and wrap the page in the tool frame:
    ```html
-   <nav class="site-nav"><a href="../">&larr; McLellan Lab widgets</a></nav>
+   <header class="site-bar"><div class="site-bar-inner"><a class="site-name" href="../">McLellan Lab tools</a><span class="site-bar-note">Runs in your browser. Files stay on your computer.</span></div></header>
+   <main class="tool">
+     <div class="tool-head"><h1>Tool name</h1><p>One or two sentences on what it does.</p></div>
+     <section class="panel">…</section>
+   </main>
    ```
-4. Give the page a `<title>` and a short visible description of what it does.
-5. Add a card for it in the root `index.html` (copy an existing `<li>`).
+4. Use the shared classes and color variables (`--accent`, `--muted`, `--rule`, …) from `shared/style.css` rather than new hard-coded colors, so the tool works in light and dark mode. Buttons, inputs, tables and `.status` messages are already styled.
+5. Add a row for it in the root `index.html` (copy an existing `<a class="index-row">` and fill in its input and output formats).
 6. Test locally (below), then commit and push to `main`.
 
 ## Updating a widget

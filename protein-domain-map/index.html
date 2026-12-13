@@ -6,179 +6,59 @@
 <title>Protein Domain Map Generator</title>
 <link rel="stylesheet" href="../shared/style.css">
 <style>
-  :root {
-    --bg: #f5f7fa;
-    --panel: #ffffff;
-    --border: #d9dee7;
-    --text: #20252d;
-    --muted: #697386;
-    --accent: #2563eb;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: Inter, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-  }
-  .app {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 22px;
-  }
-  h1 { margin: 0 0 4px; font-size: 25px; }
-  .subtitle { color: var(--muted); margin-bottom: 20px; }
-  .grid {
-    display: grid;
-    grid-template-columns: 330px 1fr;
-    gap: 18px;
-    align-items: start;
-  }
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-    box-shadow: 0 2px 8px rgba(0,0,0,.04);
-  }
-  .panel h2 {
-    font-size: 16px;
-    margin: 0 0 13px;
-  }
-  label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    margin: 10px 0 5px;
-    color: #3d4653;
-  }
-  input, select, button {
-    font: inherit;
-  }
-  input[type="text"], input[type="number"], select {
-    width: 100%;
-    padding: 8px 9px;
-    border: 1px solid #cbd2dc;
-    border-radius: 7px;
-    background: white;
-  }
-  input[type="color"] {
-    width: 48px;
-    height: 34px;
-    padding: 2px;
-    border: 1px solid #cbd2dc;
-    border-radius: 7px;
-    background: white;
-  }
-  .row { display: flex; gap: 8px; align-items: center; }
+  .grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  aside .panel + .panel { margin-top: var(--space-4); }
+  label { display: block; margin: var(--space-3) 0 6px; }
+  .row { display: flex; gap: var(--space-2); align-items: flex-end; }
   .row > * { flex: 1; }
-  button {
-    border: 1px solid #cbd2dc;
-    background: white;
-    color: #20252d;
-    padding: 8px 11px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-weight: 600;
-  }
-  button:hover { background: #f1f4f8; }
-  button.primary {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-  }
-  button.danger {
-    color: #b42318;
-    border-color: #f0b7b2;
-  }
-  .domain-list { margin-top: 12px; }
+  .domain-list { margin-top: var(--space-3); }
   .domain-card {
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 10px;
-    margin-bottom: 9px;
-    background: #fbfcfe;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    margin-bottom: var(--space-2);
+    background: var(--bg);
   }
-  .domain-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 5px;
-  }
-  .domain-head strong { font-size: 13px; }
-  .mini-delete {
-    padding: 3px 7px;
-    font-size: 11px;
-  }
-  .domain-card .row { margin-top: 6px; }
-  .domain-card label { margin-top: 6px; }
-  .canvas-panel {
-    min-width: 0;
-    position: sticky;
-    top: 18px;
-    align-self: start;
-  }
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
+  .domain-head { display: flex; justify-content: space-between; align-items: center; }
+  .domain-head strong { font-size: var(--step--1); }
+  .mini-delete { min-height: 28px; padding: 2px 8px; font-size: var(--step--1); }
+  .domain-card label { margin-top: var(--space-2); }
+  .canvas-panel { min-width: 0; position: sticky; top: var(--space-4); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
   .toolbar .spacer { flex: 1; }
+  /* The map is a figure: it stays on white paper in both color schemes. */
   .map-wrap {
-    width: 100%;
     overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: white;
-    padding: 18px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    padding: var(--space-4);
   }
-  svg {
-    display: block;
-    width: 100%;
-    min-width: 720px;
-    height: auto;
-    background: white;
-  }
+  svg { display: block; width: 100%; min-width: 720px; height: auto; background: var(--paper); }
   .domain-label:hover { text-decoration: underline; }
-  .hint {
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.45;
-    margin-top: 12px;
-  }
-  .checkbox-row {
+  .hint { margin-top: var(--space-3); line-height: 1.5; }
+  label.checkbox-row {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
-    margin-top: 11px;
-    font-size: 12px;
+    margin: var(--space-3) 0 0;
+    font-weight: 400;
+    font-size: var(--step-0);
+    cursor: pointer;
   }
-  .checkbox-row input { width: auto; }
-  .stats {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 10px;
-  }
-  .empty {
-    color: var(--muted);
-    font-size: 12px;
-    padding: 8px 0;
-  }
+  .stats { font-size: var(--step--1); color: var(--muted); margin-top: var(--space-3); }
+  .empty { color: var(--muted); font-size: var(--step--1); padding: var(--space-2) 0; }
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
-    .canvas-panel {
-      position: static;
-    }
+    .canvas-panel { position: static; }
   }
 </style>
 </head>
 <body>
-<nav class="site-nav"><a href="../">&larr; McLellan Lab widgets</a></nav>
 
-<div class="app">
-  <h1>Protein Domain Map Generator</h1>
-  <div class="subtitle">Create proportional, publication-ready protein/domain maps using amino-acid coordinates.</div>
+<header class="site-bar"><div class="site-bar-inner"><a class="site-name" href="../">McLellan Lab tools</a><span class="site-bar-note">Runs in your browser. Files stay on your computer.</span></div></header>
+<div class="tool">
+  <div class="tool-head"><h1>Protein domain map</h1><p>Draw a to-scale diagram of a protein with its domains and marked residues, then export it as SVG or PNG for a figure. Positions are amino-acid numbers, so the map stays proportional if you change the length.</p></div>
 
   <div class="grid">
     <aside>
@@ -211,32 +91,20 @@
         <label for="barHeight">Protein box height (px)</label>
         <input id="barHeight" type="number" min="10" max="300" value="34">
 
-        <div class="checkbox-row">
-          <input id="showTicks" type="checkbox" checked>
-          <span>Show residue ticks</span>
-        </div>
+        <label class="checkbox-row"><input id="showTicks" type="checkbox" checked> Show residue ticks</label>
 
-        <div class="checkbox-row">
-          <input id="showNumbers" type="checkbox" checked>
-          <span>Show residue numbers</span>
-        </div>
+        <label class="checkbox-row"><input id="showNumbers" type="checkbox" checked> Show residue numbers</label>
 
-        <div class="checkbox-row">
-          <input id="showProteinName" type="checkbox" checked>
-          <span>Show protein name</span>
-        </div>
+        <label class="checkbox-row"><input id="showProteinName" type="checkbox" checked> Show protein name</label>
 
-        <div class="checkbox-row">
-          <input id="showLegend" type="checkbox" checked>
-          <span>Show region legend</span>
-        </div>
+        <label class="checkbox-row"><input id="showLegend" type="checkbox" checked> Show region legend</label>
 
         <div class="stats" id="stats"></div>
       </div>
 
       <div class="panel" style="margin-top:18px;">
         <h2>Domains / regions</h2>
-        <button class="primary" id="addDomain">+ Add domain</button>
+        <button id="addDomain">Add domain</button>
         <div class="domain-list" id="domainList"></div>
         <div class="hint">
           Start and end coordinates are amino-acid numbers. Their positions and widths are calculated from the protein length, so the map stays proportional when the length changes.
@@ -245,14 +113,8 @@
 
       <div class="panel" style="margin-top:18px;">
         <h2>Specific amino acid markers</h2>
-        <div class="checkbox-row" style="margin-top:0; margin-bottom:8px;">
-          <input id="showMarkers" type="checkbox" checked>
-          <span>Show amino acid markers</span>
-        </div>
-        <div class="checkbox-row" style="margin-top:0; margin-bottom:10px;">
-          <input id="showMarkerNumbers" type="checkbox" checked>
-          <span>Show residue number under marker label</span>
-        </div>
+        <label class="checkbox-row" style="margin-top:0; margin-bottom:8px;"><input id="showMarkers" type="checkbox" checked> Show amino acid markers</label>
+        <label class="checkbox-row" style="margin-top:0; margin-bottom:10px;"><input id="showMarkerNumbers" type="checkbox" checked> Show residue number under marker label</label>
         <label for="markerStyle" style="margin-top:4px;">Marker style</label>
         <select id="markerStyle" style="margin-bottom:10px;">
           <option value="arrow" selected>Arrow</option>
@@ -264,7 +126,7 @@
         <input id="markerHeight" type="number" min="5" max="150" step="1" value="28" style="margin-bottom:10px;">
         <label for="markerTextGap">Distance between text and line (px)</label>
         <input id="markerTextGap" type="number" min="0" max="100" step="1" value="8" style="margin-bottom:10px;">
-        <button class="primary" id="addMarker">+ Add amino acid marker</button>
+        <button id="addMarker">Add marker</button>
         <div class="domain-list" id="markerList"></div>
         <div class="hint">
           Add a residue number and custom label. You can independently hide the automatic residue number and choose either an arrow marker or a simple vertical line.
@@ -274,7 +136,7 @@
 
     <main class="panel canvas-panel">
       <div class="toolbar">
-        <button id="resetBtn">Reset example</button>
+        <button id="resetBtn">Reset all</button>
         <button id="clearBtn">Clear domains</button>
         <div class="spacer"></div>
         <button id="svgBtn" class="primary">Export SVG</button>
@@ -348,7 +210,7 @@ function safeNumber(v, fallback=1) {
 function renderDomainEditor() {
   els.list.innerHTML = "";
   if (!state.domains.length) {
-    els.list.innerHTML = '<div class="empty">No domains. Click “+ Add domain”.</div>';
+    els.list.innerHTML = '<div class="empty">No domains yet. Use Add domain to place one after the last.</div>';
     return;
   }
 
@@ -361,19 +223,19 @@ function renderDomainEditor() {
         <button class="danger mini-delete" data-delete="${d.id}">Delete</button>
       </div>
       <label>Label</label>
-      <input type="text" data-field="name" data-id="${d.id}" value="${escapeHtml(d.name)}">
+      <input type="text" aria-label="Domain ${index + 1} label" data-field="name" data-id="${d.id}" value="${escapeHtml(d.name)}">
       <div class="row">
         <div>
           <label>Start</label>
-          <input type="number" min="1" max="${state.length}" data-field="start" data-id="${d.id}" value="${d.start}">
+          <input type="number" min="1" max="${state.length}" aria-label="Domain ${index + 1} start residue" data-field="start" data-id="${d.id}" value="${d.start}">
         </div>
         <div>
           <label>End</label>
-          <input type="number" min="1" max="${state.length}" data-field="end" data-id="${d.id}" value="${d.end}">
+          <input type="number" min="1" max="${state.length}" aria-label="Domain ${index + 1} end residue" data-field="end" data-id="${d.id}" value="${d.end}">
         </div>
         <div style="flex:0 0 55px;">
           <label>Color</label>
-          <input type="color" data-field="color" data-id="${d.id}" value="${d.color}">
+          <input type="color" aria-label="Domain ${index + 1} color" data-field="color" data-id="${d.id}" value="${d.color}">
         </div>
       </div>
     `;
@@ -384,7 +246,7 @@ function renderDomainEditor() {
 function renderMarkerEditor() {
   els.markerList.innerHTML = "";
   if (!state.markers.length) {
-    els.markerList.innerHTML = '<div class="empty">No amino acid markers. Click “+ Add amino acid marker”.</div>';
+    els.markerList.innerHTML = '<div class="empty">No markers yet. Use Add marker to point at a single residue.</div>';
     return;
   }
 
@@ -397,15 +259,15 @@ function renderMarkerEditor() {
         <button class="danger mini-delete" data-marker-delete="${m.id}">Delete</button>
       </div>
       <label>Label</label>
-      <input type="text" data-marker-field="label" data-marker-id="${m.id}" value="${escapeHtml(m.label)}" placeholder="e.g. F136 or cleavage site">
+      <input type="text" aria-label="Marker ${index + 1} label" data-marker-field="label" data-marker-id="${m.id}" value="${escapeHtml(m.label)}" placeholder="e.g. F136 or cleavage site">
       <div class="row">
         <div>
           <label>Residue</label>
-          <input type="number" min="1" max="${state.length}" data-marker-field="position" data-marker-id="${m.id}" value="${m.position}">
+          <input type="number" min="1" max="${state.length}" aria-label="Marker ${index + 1} residue" data-marker-field="position" data-marker-id="${m.id}" value="${m.position}">
         </div>
         <div style="flex:0 0 70px;">
           <label>Color</label>
-          <input type="color" data-marker-field="color" data-marker-id="${m.id}" value="${m.color}">
+          <input type="color" aria-label="Marker ${index + 1} color" data-marker-field="color" data-marker-id="${m.id}" value="${m.color}">
         </div>
       </div>
     `;

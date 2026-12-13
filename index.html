@@ -3,46 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>McLellan Lab Widgets</title>
-<meta name="description" content="Small browser-based tools for structural biology used in the McLellan lab.">
+<title>McLellan Lab tools</title>
+<meta name="description" content="Browser tools for working with protein structure files, from the McLellan lab.">
 <link rel="stylesheet" href="shared/style.css">
 </head>
-<body class="site-body">
-<main class="site-main">
-  <header class="site-header">
-    <h1>McLellan Lab Widgets</h1>
-    <p>Small structural-biology tools that run entirely in your browser. Files you load stay on your computer and are not uploaded anywhere.</p>
+<body>
+<main class="home">
+  <header class="home-head">
+    <h1>McLellan Lab tools</h1>
+    <p>Small tools for working with protein structure files. Each one runs in your browser, so the files you open are read on your own computer and never uploaded.</p>
   </header>
 
-  <ul class="card-grid">
-    <li>
-      <a class="widget-card" href="pdb-to-fasta/">
-        <h2>PDB / mmCIF → FASTA</h2>
-        <p>Extract per-chain protein sequences from a structure file, filling numbering gaps with X.</p>
-      </a>
-    </li>
-    <li>
-      <a class="widget-card" href="pdb-arrows/">
-        <h2>PDBArrows</h2>
-        <p>Generate ChimeraX BILD displacement arrows between two pre-aligned PDB structures.</p>
-      </a>
-    </li>
-    <li>
-      <a class="widget-card" href="protein-domain-map/">
-        <h2>Protein Domain Map</h2>
-        <p>Draw proportional domain diagrams with residue markers and export them as SVG or PNG.</p>
-      </a>
-    </li>
-    <li>
-      <a class="widget-card" href="pisa-interface-explorer/">
-        <h2>PISA Interface Explorer</h2>
-        <p>Analyze protein interfaces, buried surface area and assemblies, with a built-in 3D viewer.</p>
-      </a>
-    </li>
-  </ul>
+  <nav class="index" aria-label="Tools">
+    <div class="index-row index-cols" aria-hidden="true">
+      <span>Tool</span><span>Input</span><span>Output</span>
+    </div>
 
-  <footer class="site-footer">
-    McLellan Lab · To add a widget, see the <a href="https://github.com/mclellan-lab/mclellan-lab.github.io#readme">README</a>.
+    <a class="index-row" href="pdb-to-fasta/">
+      <span class="index-main">
+        <span class="index-name">PDB / mmCIF to FASTA</span>
+        <span class="index-desc">Extract one protein sequence per chain, filling gaps in residue numbering with X.</span>
+      </span>
+      <span class="formats"><span class="formats-label">Input </span>.pdb .cif</span>
+      <span class="formats"><span class="formats-label">Output </span>.fasta</span>
+    </a>
+
+    <a class="index-row" href="pdb-arrows/">
+      <span class="index-main">
+        <span class="index-name">PDBArrows</span>
+        <span class="index-desc">Draw Cα displacement arrows between two aligned structures for viewing in ChimeraX.</span>
+      </span>
+      <span class="formats"><span class="formats-label">Input </span>2 × .pdb</span>
+      <span class="formats"><span class="formats-label">Output </span>.bild .csv</span>
+    </a>
+
+    <a class="index-row" href="protein-domain-map/">
+      <span class="index-main">
+        <span class="index-name">Protein domain map</span>
+        <span class="index-desc">Lay out domains and marked residues on a to-scale bar, ready for a figure.</span>
+      </span>
+      <span class="formats"><span class="formats-label">Input </span><span class="plain">residue ranges</span></span>
+      <span class="formats"><span class="formats-label">Output </span>.svg .png</span>
+    </a>
+
+    <a class="index-row" href="pisa-interface-explorer/">
+      <span class="index-main">
+        <span class="index-name">PISA interface explorer</span>
+        <span class="index-desc">Measure buried surface area, contacts and assembly stability at protein interfaces, with a 3D view.</span>
+        <span class="index-note">Can also download an entry from RCSB by its PDB ID.</span>
+      </span>
+      <span class="formats"><span class="formats-label">Input </span>.pdb .cif</span>
+      <span class="formats"><span class="formats-label">Output </span><span class="plain">interface tables</span></span>
+    </a>
+  </nav>
+
+  <footer class="home-foot">
+    <a href="https://github.com/mclellan-lab/mclellan-lab.github.io#readme">Add a tool</a>
   </footer>
 </main>
 </body>

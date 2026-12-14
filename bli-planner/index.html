@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLI experiment planner</title>
+<meta name="description" content="Plan an Octet BLI experiment: sample concentrations, dilutions, sample plate and biosensor tray layout, and a printable summary.">
+<link rel="icon" type="image/png" href="../shared/favicon.png">
+<link rel="apple-touch-icon" href="../shared/apple-touch-icon.png">
+<link rel="stylesheet" href="../shared/style.css?v=2">
+<style>
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .stack > * + * { margin-top: var(--space-4); }
+  .field label { display: block; margin-bottom: 6px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .btn-row .spacer { flex: 1; }
+  .icon-btn { min-height: 32px; min-width: 32px; padding: 2px 8px; font-size: 1.1rem; line-height: 1; }
+  .small-btn { min-height: 32px; padding: 4px 10px; font-size: var(--step--1); }
+  .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-4); }
+  .panel-head h2 { font-size: var(--step-2); }
+  .panel-head p { color: var(--muted); font-size: var(--step--1); max-width: 60ch; }
+  input.with-unit { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .unit-pair { display: flex; }
+  .unit-pair select { width: auto; flex: none; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; background: var(--surface-2); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+  /* Experiment */
+  .exp-name input { font-family: var(--font-display); font-size: var(--step-2); font-weight: 600; min-height: 46px; }
+  .exp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+  .exp-grid .wide { grid-column: span 2; }
+  @media (max-width: 420px) { .exp-grid .wide { grid-column: auto; } }
+  #notes { min-height: 70px; font-family: var(--font-sans); font-size: var(--step-0); }
+
+  /* Samples */
+  .samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: var(--space-4); align-items: start; }
+  .sample-card { border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: var(--space-4); background: var(--bg); min-width: 0; }
+  .sample-card > * + * { margin-top: var(--space-3); }
+  .card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) 6.5rem auto; gap: var(--space-2); align-items: end; }
+  .card-num {
+    align-self: end; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 28px; height: 38px; font-weight: 700; color: var(--muted); font-size: var(--step--1);
+  }
+  @media (max-width: 520px) {
+    .card-head { grid-template-columns: minmax(0, 1fr) 5rem auto; }
+    .card-num { display: none; }
+  }
+  .kind-tag { font-size: var(--step--1); color: var(--muted); font-weight: 400; }
+  .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 2px; margin: 0; gap: 2px; }
+  .seg label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+  .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .conc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+  .conc-grid.two { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  @media (max-width: 520px) { .conc-grid, .conc-grid.two { grid-template-columns: 1fr; } }
+  .stock-out { padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius); font-size: var(--step--1); user-select: text; }
+  .stock-out strong { font-variant-numeric: tabular-nums; }
+  .stock-out.error { background: var(--danger-tint); color: var(--danger); }
+  .table-scroll { overflow-x: auto; position: relative; }
+  .dil-table { min-width: 520px; }
+  .dil-table th { font-size: 0.75rem; padding: 4px 6px; line-height: 1.25; vertical-align: bottom; }
+  .dil-table td { padding: 4px 6px; vertical-align: middle; }
+  .dil-table input, .dil-table select { min-height: 32px; padding: 4px 6px; }
+  .dil-table .conc-cell { width: 9.5rem; }
+  .dil-table .vol-cell { width: 5.5rem; }
+  .dil-table tr.msg td { border-bottom: 1px solid var(--rule); padding-top: 0; font-size: 0.75rem; }
+  .dil-table tr.has-msg td { border-bottom: 0; }
+  .msg-warn { color: var(--warning); }
+  .msg-err { color: var(--danger); }
+  .series-form { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto; gap: var(--space-2); align-items: end; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius); }
+  .series-form[hidden] { display: none; }
+  @media (max-width: 560px) { .series-form { grid-template-columns: 1fr 1fr; } }
+  .card-foot { font-size: var(--step--1); color: var(--muted); }
+  .add-tile {
+    border: 2px dashed var(--rule-strong); border-radius: var(--radius-lg); padding: var(--space-5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+    min-height: 180px; text-align: center;
+  }
+  .add-big {
+    width: 64px; height: 64px; min-height: 64px; padding: 0; border-radius: 50%;
+    color: var(--accent-ink); background: var(--accent); border-color: var(--accent);
+  }
+  .add-big:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  .add-big svg { width: 30px; height: 30px; }
+  .add-tile p { color: var(--muted); font-size: var(--step--1); }
+  details.formulas { font-size: var(--step--1); color: var(--muted); }
+  details.formulas ul { margin: var(--space-2) 0 0; padding-left: 1.2em; }
+  details.formulas li + li { margin-top: 4px; }
+
+  /* Plates: figures on white paper in both color schemes */
+  .plate-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: var(--space-5); align-items: start; }
+  @media (max-width: 900px) { .plate-layout { grid-template-columns: minmax(0, 1fr); } }
+  .plate-wrap { background: var(--paper); color: var(--paper-ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-3); overflow-x: auto; }
+  .plate {
+    display: grid; grid-template-columns: 22px repeat(12, minmax(34px, 1fr)); gap: 4px;
+    min-width: 500px; touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .plate button { min-height: 0; padding: 0; border-radius: 0; font-weight: 600; }
+  .plate .hdr {
+    background: transparent; border: 0; color: var(--paper-ink); opacity: 0.7; font-size: 12px; height: 20px;
+  }
+  .plate .hdr:hover { opacity: 1; background: transparent; text-decoration: underline; }
+  .plate .row-hdr { height: auto; }
+  .plate .well {
+    aspect-ratio: 1; width: 100%; border: 1px solid #b7c0c7; border-radius: 50%;
+    background: var(--paper); color: var(--paper-ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 9px; line-height: 1.1; overflow: hidden; gap: 0;
+  }
+  .well:hover { background: var(--paper); border-color: var(--paper-ink); }
+  .plate.square .well { border-radius: 4px; }
+  .well.filled { border-color: #5f6b73; }
+  .well .l1 { font-weight: 700; }
+  .well .l2, .well .l3 { font-weight: 500; font-size: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+  .well.ref { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(32,37,45,0.16) 4px 5px); }
+  .well.sel { box-shadow: 0 0 0 3px var(--focus); position: relative; z-index: 1; }
+  .well:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); font-size: var(--step--1); color: var(--paper-ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #5f6b73; display: inline-block; }
+  .legend.square i { border-radius: 3px; }
+  .legend i.ref { background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgba(32,37,45,0.3) 3px 4px); }
+  .assign > * + * { margin-top: var(--space-3); }
+  .assign h3 { font-size: var(--step-0); }
+  .sel-count { font-size: var(--step--1); color: var(--muted); }
+  .assign .primary { width: 100%; }
+  .assign-msg:empty { display: none; }
+
+  /* Steps */
+  .steps-table { min-width: 560px; }
+  .steps-table td { padding: 4px 6px; }
+  .steps-table input, .steps-table select { min-height: 32px; padding: 4px 6px; }
+  .steps-total { font-size: var(--step--1); color: var(--muted); }
+
+  /* Export */
+  .include { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); border: 0; padding: 0; margin: 0; }
+  .include legend { font-weight: 600; font-size: var(--step--1); margin-bottom: var(--space-2); padding: 0; }
+  .include label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: var(--step-0); cursor: pointer; }
+  .preview { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-3); overflow: auto; max-height: 80vh; }
+  .preview svg { display: block; width: 100%; min-width: 700px; height: auto; }
+</style>
+</head>
+<body>
+
+<header class="site-bar"><div class="site-bar-inner"><a class="site-name" href="../">McLellan Lab tools</a><span class="site-bar-note">Runs in your browser. Nothing is uploaded.</span></div></header>
+<main class="tool stack">
+  <div class="tool-head"><h1>BLI experiment planner</h1><p>Plan an Octet BLI run: work out stock concentrations and dilutions for each sample, lay out the 96-well sample plate and the biosensor tray, then export a summary to print or paste into your notebook.</p></div>
+
+  <!-- Experiment -->
+  <section class="panel stack" aria-labelledby="exp-h">
+    <h2 id="exp-h" style="margin-bottom:0">Experiment</h2>
+    <div class="field exp-name">
+      <label for="expName">Experiment name</label>
+      <input type="text" id="expName" placeholder="e.g. RBD vs Fab panel, kinetics" autocomplete="off">
+    </div>
+    <div class="exp-grid">
+      <div class="field"><label for="expDate">Date</label><input type="text" id="expDate" placeholder="YYYY-MM-DD"></div>
+      <div class="field"><label for="expOperator">Operator</label><input type="text" id="expOperator" autocomplete="off"></div>
+      <div class="field"><label for="expInstrument">Instrument</label><input type="text" id="expInstrument" placeholder="e.g. Octet RED96e" autocomplete="off"></div>
+      <div class="field"><label for="expTemp">Plate temperature (°C)</label><input type="number" id="expTemp" step="any" inputmode="decimal"></div>
+      <div class="field"><label for="expShake">Shake speed (rpm)</label><input type="number" id="expShake" step="1" min="0" inputmode="numeric"></div>
+      <div class="field"><label for="expWellVol">Volume per well (µL)</label><input type="number" id="expWellVol" step="any" min="0" inputmode="decimal"></div>
+    </div>
+    <div class="field"><label for="notes">Notes</label><textarea id="notes" placeholder="Buffer composition, biosensor lot, anything to record"></textarea></div>
+    <div class="btn-row">
+      <button type="button" id="saveJson">Save setup (.json)</button>
+      <button type="button" id="openJson">Open setup…</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+      <span class="spacer"></span>
+      <button type="button" id="newExp" class="danger">New experiment</button>
+    </div>
+    <p class="hint">Your current setup is also kept in this browser between visits. Save a .json file to keep a copy or move it to another computer.</p>
+    <div id="fileMsg" class="status error" hidden></div>
+  </section>
+
+  <!-- Samples -->
+  <section class="panel" aria-labelledby="samples-h">
+    <div class="panel-head">
+      <h2 id="samples-h">Samples and dilutions</h2>
+      <p>Enter A280, extinction coefficient and MW, or switch to a known concentration. Then add the concentrations and volumes you want to make.</p>
+    </div>
+    <div id="samples" class="samples"></div>
+    <details class="formulas" style="margin-top: var(--space-4)">
+      <summary>Formulas and assumptions</summary>
+      <ul>
+        <li>Stock (mg/mL) = A280 ÷ Abs 0.1%, where Abs 0.1% is the A280 of a 1 mg/mL solution (ProtParam reports it as “Abs 0.1% (=1 g/l)”).</li>
+        <li>Stock (µM) = stock (mg/mL) ÷ MW (kDa) × 1000.</li>
+        <li>With a molar extinction coefficient ε (M⁻¹ cm⁻¹): stock (µM) = A280 ÷ ε × 10⁶, and stock (mg/mL) = µM × MW (kDa) ÷ 1000.</li>
+        <li>A280 is taken as blank-subtracted and normalised to a 1 cm path, as a NanoDrop reports it. Extinction coefficients are usually computed from sequence (ProtParam, Expasy).</li>
+        <li>Stock to add (µL) = target (µM) × final volume (µL) ÷ stock (µM); buffer to add = final volume − stock to add. Each concentration is made directly from the stock.</li>
+        <li>Volumes under 0.5 µL are hard to pipette accurately: make an intermediate dilution first.</li>
+        <li>“Wells” counts the sample plate wells that use each concentration. The volume needed is wells × volume per well (Octet 96-well plates usually take 180–220 µL per well; check your instrument).</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- Sample plate -->
+  <section class="panel" aria-labelledby="plate-h">
+    <div class="panel-head">
+      <h2 id="plate-h">Sample plate</h2>
+      <p>Select wells, then choose the step type, sample and concentration and press Assign.</p>
+    </div>
+    <div class="plate-layout">
+      <div>
+        <div class="plate-wrap">
+          <div id="samplePlate" class="plate round" role="group" aria-label="Sample plate, 96 wells"></div>
+          <div id="sampleLegend" class="legend"></div>
+        </div>
+        <p class="hint">Drag to select a block. Shift-click extends from the last well, ⌘/Ctrl-click adds or removes one. Click a row letter or column number to select it. Keyboard: arrows move, Shift + arrows extend, Space toggles, Delete clears, Esc deselects.</p>
+      </div>
+      <div class="assign">
+        <h3>Assign selected wells</h3>
+        <p class="sel-count" id="plateSelCount" aria-live="polite">No wells selected</p>
+        <div class="field"><label for="pType">Step type</label><select id="pType"></select></div>
+        <div class="field"><label for="pSample">Sample</label><select id="pSample"></select></div>
+        <div class="field"><label for="pConc">Concentration</label><select id="pConc"></select></div>
+        <button type="button" class="primary" id="pAssign" disabled>Assign</button>
+        <div class="btn-row">
+          <button type="button" class="small-btn" id="pClear" disabled>Clear selected wells</button>
+          <button type="button" class="small-btn" id="pNone">Select none</button>
+        </div>
+        <div id="pMsg" class="status assign-msg" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Biosensor tray -->
+  <section class="panel" aria-labelledby="tips-h">
+    <div class="panel-head">
+      <h2 id="tips-h">Biosensor tray</h2>
+      <p>Mark which biosensor tips to use and where they sit in the tray. Hatched tips are reference sensors.</p>
+    </div>
+    <div class="plate-layout">
+      <div>
+        <div class="plate-wrap">
+          <div id="tipPlate" class="plate square" role="group" aria-label="Biosensor tray, 96 positions"></div>
+          <div id="tipLegend" class="legend square"></div>
+        </div>
+      </div>
+      <div class="assign">
+        <h3>Assign selected tips</h3>
+        <p class="sel-count" id="tipSelCount" aria-live="polite">No tips selected</p>
+        <div class="field">
+          <label for="tSensor">Biosensor type</label>
+          <input type="text" id="tSensor" list="sensorList" placeholder="e.g. HIS1K" autocomplete="off">
+          <datalist id="sensorList"></datalist>
+        </div>
+        <div class="field">
+          <label for="tRole">Role</label>
+          <select id="tRole"><option value="sample">Sample sensor</option><option value="reference">Reference sensor</option></select>
+        </div>
+        <button type="button" class="primary" id="tAssign" disabled>Assign</button>
+        <div class="btn-row">
+          <button type="button" class="small-btn" id="tClear" disabled>Clear selected tips</button>
+          <button type="button" class="small-btn" id="tNone">Select none</button>
+        </div>
+        <div id="tMsg" class="status assign-msg" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Steps -->
+  <section class="panel" aria-labelledby="steps-h">
+    <div class="panel-head">
+      <h2 id="steps-h">Assay steps <span class="kind-tag">(optional)</span></h2>
+      <p>The order of steps to enter in the Octet software, with the sample plate column each step reads from.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="steps-table">
+        <thead><tr><th>#</th><th>Step</th><th>Plate column</th><th>Time (s)</th><th>Shake (rpm)</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="stepsBody"></tbody>
+      </table>
+    </div>
+    <div class="btn-row" style="margin-top: var(--space-3)">
+      <button type="button" class="small-btn" id="addStep">+ Add step</button>
+      <button type="button" class="small-btn" id="presetSteps">Fill typical kinetics steps</button>
+      <span class="spacer"></span>
+      <span class="steps-total" id="stepsTotal"></span>
+    </div>
+  </section>
+
+  <!-- Export -->
+  <section class="panel stack" aria-labelledby="export-h">
+    <div class="panel-head" style="margin-bottom:0">
+      <h2 id="export-h">Export summary</h2>
+      <p>One sheet with the essentials for the instrument or your notebook. PDF uses US Letter, landscape.</p>
+    </div>
+    <fieldset class="include" id="includeSet">
+      <legend>Include</legend>
+      <label><input type="checkbox" data-inc="samples"> Samples</label>
+      <label><input type="checkbox" data-inc="dilutions"> Dilutions</label>
+      <label><input type="checkbox" data-inc="plates"> Plate maps</label>
+      <label><input type="checkbox" data-inc="columns"> Plate by column</label>
+      <label><input type="checkbox" data-inc="steps"> Assay steps</label>
+      <label><input type="checkbox" data-inc="notes"> Notes</label>
+    </fieldset>
+    <div class="btn-row">
+      <button type="button" class="primary" id="exPng">Download PNG</button>
+      <button type="button" id="exPdf">PDF</button>
+      <button type="button" id="exJpg">JPEG</button>
+      <button type="button" id="exSvg">SVG</button>
+      <span class="spacer"></span>
+      <button type="button" id="copyTable">Copy dilution table</button>
+    </div>
+    <div id="exportMsg" class="status" role="status" hidden></div>
+    <div class="preview" id="preview" aria-label="Summary preview"></div>
+  </section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ Small, self-contained HTML tools used in the McLellan lab, served at <https://mc
 | PDBArrows (ChimeraX BILD arrows) | [/pdb-arrows/](https://mclellan-lab.github.io/pdb-arrows/) |
 | Protein Domain Map | [/protein-domain-map/](https://mclellan-lab.github.io/protein-domain-map/) |
 | PISA Interface Explorer | [/pisa-interface-explorer/](https://mclellan-lab.github.io/pisa-interface-explorer/) |
+| BLI Experiment Planner | [/bli-planner/](https://mclellan-lab.github.io/bli-planner/) |
 
 ## Ground rules
 
